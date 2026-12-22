@@ -5,9 +5,10 @@ import { SessionService } from '../../../service/session/session.service';
 
 /** Preview of the comment being written, shown with the current user's name and picture. */
 @Component({
-  selector: 'component-show-comment',
-  templateUrl: './show-comment.component.html',
-  styleUrl: './show-comment.component.css'
+    selector: 'component-show-comment',
+    templateUrl: './show-comment.component.html',
+    styleUrl: './show-comment.component.css',
+    standalone: false
 })
 export class ShowCommentComponent implements OnInit {
   @Input() comment: string = '';

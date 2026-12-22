@@ -6,9 +6,10 @@ import { AlertState } from '../../shared/alert-state';
 import { ALL_INSTITUTES, matchesUserFilter } from '../../shared/institutes';
 
 @Component({
-  selector: 'app-friend-info',
-  templateUrl: './friend-info.component.html',
-  styleUrl: './friend-info.component.css'
+    selector: 'app-friend-info',
+    templateUrl: './friend-info.component.html',
+    styleUrl: './friend-info.component.css',
+    standalone: false
 })
 export class FriendInfoComponent implements OnInit {
 

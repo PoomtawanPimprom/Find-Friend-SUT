@@ -8,7 +8,10 @@ const THAI_MONTHS = [
 const BUDDHIST_YEAR_OFFSET = 543;
 
 /** Example: "5 มกราคม 2568 เวลา 09:30 น." */
-@Pipe({ name: 'thaiDateTime' })
+@Pipe({
+    name: 'thaiDateTime',
+    standalone: false
+})
 export class ThaiDateTimePipe implements PipeTransform {
   transform(value: string): string {
     const date = new Date(value);

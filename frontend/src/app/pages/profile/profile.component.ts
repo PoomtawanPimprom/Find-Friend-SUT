@@ -8,9 +8,10 @@ import { ProfileService } from '../../service/profile/profile.service';
 import { CustomValidators } from '../../customs/customValidators';
 
 @Component({
-  selector: 'app-profile',
-  templateUrl: './profile.component.html',
-  styleUrl: './profile.component.css'
+    selector: 'app-profile',
+    templateUrl: './profile.component.html',
+    styleUrl: './profile.component.css',
+    standalone: false
 })
 export class ProfileComponent {
   private route = inject(ActivatedRoute);

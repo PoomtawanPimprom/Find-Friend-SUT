@@ -5,9 +5,11 @@ import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute } from '@angular/router'; 
 
 @Component({
-  selector: 'app-friend-request',
-  templateUrl: './friend-request.component.html',
-  styleUrls: ['./friend-request.component.css'] // เปลี่ยนจาก styleUrl เป็น styleUrls
+    selector: 'app-friend-request',
+    templateUrl: './friend-request.component.html',
+    styleUrls: ['./friend-request.component.css'] // เปลี่ยนจาก styleUrl เป็น styleUrls
+    ,
+    standalone: false
 })
 export class FriendRequestComponent implements OnInit {
 

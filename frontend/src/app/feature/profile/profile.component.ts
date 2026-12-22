@@ -8,9 +8,10 @@ import { ProfileService } from '../../service/profile/profile.service';
 import { SessionService } from '../../service/session/session.service';
 
 @Component({
-  selector: 'app-profile',
-  templateUrl: './profile.component.html',
-  styleUrl: './profile.component.css'
+    selector: 'app-profile',
+    templateUrl: './profile.component.html',
+    styleUrl: './profile.component.css',
+    standalone: false
 })
 export class ProfileComponent implements OnInit {
   private currentUserId: string = this.session.userObjectId || '';

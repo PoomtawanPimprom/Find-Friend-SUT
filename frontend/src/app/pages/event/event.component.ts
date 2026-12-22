@@ -5,10 +5,11 @@ import { DatePipe } from '@angular/common';
 import { EventService } from '../../service/event/event.service';
 
 @Component({
-  selector: 'app-event',
-  templateUrl: './event.component.html',
-  styleUrl: './event.component.css',
-  providers: [DatePipe]
+    selector: 'app-event',
+    templateUrl: './event.component.html',
+    styleUrl: './event.component.css',
+    providers: [DatePipe],
+    standalone: false
 })
 export class EventComponent implements OnInit {
 

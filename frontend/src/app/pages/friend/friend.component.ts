@@ -5,9 +5,10 @@ import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute } from '@angular/router'; 
 
 @Component({
-  selector: 'app-friend',
-  templateUrl: './friend.component.html',
-  styleUrls: ['./friend.component.css']
+    selector: 'app-friend',
+    templateUrl: './friend.component.html',
+    styleUrls: ['./friend.component.css'],
+    standalone: false
 })
 export class FriendComponent implements OnInit {
 

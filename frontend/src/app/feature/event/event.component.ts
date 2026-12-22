@@ -2,9 +2,10 @@ import { Component, OnInit } from '@angular/core';
 import { EventListBase } from '../../shared/event-list.base';
 
 @Component({
-  selector: 'app-event',
-  templateUrl: './event.component.html',
-  styleUrl: './event.component.css'
+    selector: 'app-event',
+    templateUrl: './event.component.html',
+    styleUrl: './event.component.css',
+    standalone: false
 })
 export class EventComponent extends EventListBase implements OnInit {
 

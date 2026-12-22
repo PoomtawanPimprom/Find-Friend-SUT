@@ -3,9 +3,10 @@ import { Router } from '@angular/router';
 import { AuthenticationService } from '../../service/authentication/authentication.service';
 
 @Component({
-  selector: 'app-register',
-  templateUrl: './register.component.html',
-  styleUrl: './register.component.css'
+    selector: 'app-register',
+    templateUrl: './register.component.html',
+    styleUrl: './register.component.css',
+    standalone: false
 })
 export class RegisterComponent {
   username: string = '';
