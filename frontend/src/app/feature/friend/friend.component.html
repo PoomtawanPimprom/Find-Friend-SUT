@@ -1,12 +1,12 @@
-<app-navbar *ngIf="isNavbar"/>
+<app-navbar *ngIf="!isLoading"/>
 <app-loading *ngIf="isLoading"></app-loading>
 <div *ngIf="!isLoading">
 <div class="container-fluid" style="background: linear-gradient(135deg, #072540, #79ACEE, #81CEDE, #C3E8EB);">
-    <div *ngIf="showAlert" class="alert text-center fixed-alert" role="alert"[ngClass]="{
-        'alert-success': alertMessage === 'ลบเพื่อนสำเร็จ',
-        'alert-danger': alertMessage === 'เกิดข้อผิดพลาดโปรดลองใหม่'
+    <div *ngIf="alert.visible" class="alert text-center fixed-alert" role="alert"[ngClass]="{
+        'alert-success': alert.message === 'ลบเพื่อนสำเร็จ',
+        'alert-danger': alert.message === 'เกิดข้อผิดพลาดโปรดลองใหม่'
     }">
-        {{ alertMessage }}
+        {{ alert.message }}
     </div>
     <div class="row">
         <div class="col-md-3 my-3">
@@ -27,7 +27,7 @@
                             <small class="text-muted">Friends</small>
                         </div>
                         <div class="col-6">
-                            <p class="mb-0 h5" style="color: #082540;">{{event.length}}</p>
+                            <p class="mb-0 h5" style="color: #082540;">{{events.length}}</p>
                             <small class="text-muted">Event</small>
                         </div>
                     </div>
@@ -59,10 +59,10 @@
                     <div class="friend-card"
                     [ngStyle]="{'animation-delay': (i * 0.16) + 's'}"
                     >
-                        <img [src]="getImage(item)" alt="Friend image" class="mb-3">
+                        <img [src]="otherUser(item).image" alt="Friend image" class="mb-3">
                         <div class="card-body">
-                        <h5 style="color: #082540;">{{ getName(item) }}</h5>
-                        <p class="text-muted">{{ getInstitute(item) }}</p>
+                        <h5 style="color: #082540;">{{ otherUser(item).name }}</h5>
+                        <p class="text-muted">{{ otherUser(item).institute }}</p>
                         </div>
                         <button class="btn btn-secondary btn-sm w-100 main-btn" 
                                 (click)="deleteFriend(item)"

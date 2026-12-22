@@ -1,9 +1,9 @@
 <div class="container-fluid">
-    <div *ngIf="showAlert" class="alert text-center fixed-alert" role="alert" [ngClass]="{
-        'alert-success': alertMessage === 'สมัครสมาชิกสำเร็จ',
-        'alert-danger': alertMessage !== 'สมัครสมาชิกสำเร็จ'
+    <div *ngIf="alert.visible" class="alert text-center fixed-alert" role="alert" [ngClass]="{
+        'alert-success': alert.message === 'สมัครสมาชิกสำเร็จ',
+        'alert-danger': alert.message !== 'สมัครสมาชิกสำเร็จ'
       }">
-        {{ alertMessage }}
+        {{ alert.message }}
     </div>
     <div class="row">
         <div class="carousel-item active">

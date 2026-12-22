@@ -1,9 +1,9 @@
 <div class="container-fluid">
-    <div *ngIf="showAlert" class="alert text-center fixed-alert" role="alert" [ngClass]="{
-        'alert-success': alertMessage === 'เข้าสู่ระบบสำเร็จ',
-        'alert-danger': alertMessage === 'รหัสผ่านไม่ถูกต้อง' || alertMessage === 'ไม่พบข้อมูลผู้ใช้งาน' || alertMessage === 'เกิดข้อผิดพลาดในการเข้าสู่ระบบ'
+    <div *ngIf="alert.visible" class="alert text-center fixed-alert" role="alert" [ngClass]="{
+        'alert-success': alert.message === 'เข้าสู่ระบบสำเร็จ',
+        'alert-danger': alert.message === 'รหัสผ่านไม่ถูกต้อง' || alert.message === 'ไม่พบข้อมูลผู้ใช้งาน' || alert.message === 'เกิดข้อผิดพลาดในการเข้าสู่ระบบ'
       }">
-        {{ alertMessage }}
+        {{ alert.message }}
     </div>
     <div class="row">
         <div class="carousel-item active">

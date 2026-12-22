@@ -1,71 +1,31 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { API_BASE_URL } from '../../config/api.config';
+import { SessionService } from '../session/session.service';
 
 @Injectable({
   providedIn: 'root'
 })
 export class AuthenticationService {
 
-  private apiSignIn = 'http://localhost:3000/signin';
-  private apiSignUp = 'http://localhost:3000/signup';
-
-  constructor(private http: HttpClient) { }
+  constructor(private http: HttpClient, private session: SessionService) { }
 
   signIn(username: string, password: string): Observable<any> {
-    const payload = { username, password };
-    return this.http.post<any>(this.apiSignIn, payload);
+    return this.http.post<any>(`${API_BASE_URL}/signin`, { username, password });
   }
 
   signUp(username: string, email: string, password: string): Observable<any> {
-    const payload = { username, email, password };
-    return this.http.post<any>(this.apiSignUp, payload);
-  }
-
-  private isBrowser(): boolean {
-    return typeof window !== 'undefined';
-  }
-
-  setToken(token: string): void {
-    if (this.isBrowser()) {
-      localStorage.setItem('token', token);
-    }
-  }
-
-  getToken(): string | null {
-    if (this.isBrowser()) {
-      return localStorage.getItem('token');
-    }
-    return null;
-  }
-
-  removeToken(): void {
-    if (this.isBrowser()) {
-      localStorage.removeItem('token');
-    }
-  }
-
-  removeData(): void {
-    if (this.isBrowser()) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('_id');
-      localStorage.removeItem('userId');
-      localStorage.removeItem('username');
-    }
+    return this.http.post<any>(`${API_BASE_URL}/signup`, { username, email, password });
   }
 
   isLoggedIn(): boolean {
-    const token = this.getToken();
-    if (token) {
-      const tokenPayload = this.decodeToken(token);
-      if (tokenPayload && tokenPayload.exp) {
-        const currentTime = Math.floor(new Date().getTime() / 1000);
-        if (tokenPayload.exp > currentTime) {
-          return true;
-        }
-      }
-    }
-    return false;
+    const token = this.session.token;
+    const expiresAt = token && this.decodeToken(token)?.exp;
+    if (!expiresAt) return false;
+
+    const nowInSeconds = Math.floor(Date.now() / 1000);
+    return expiresAt > nowInSeconds;
   }
 
   private decodeToken(token: string): any {

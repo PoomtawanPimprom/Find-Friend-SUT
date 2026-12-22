@@ -1,38 +1,29 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Participant } from '../../interfaces/participant.model';
+import { ApiService } from '../api/api.service';
 
 @Injectable({
   providedIn: 'root'
 })
 export class ParticipantService {
 
-  private apiUrl = 'http://localhost:3000/participant';
-
-  constructor(private http: HttpClient) { }
-
-  private getAuthHeaders(): HttpHeaders {
-    const token = localStorage.getItem('token');
-    return new HttpHeaders({
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': 'application/json'
-    });
-  }
+  constructor(private api: ApiService) { }
 
   getParticipantCount(eventObjectId: string): Observable<{ count: number }> {
-    return this.http.get<{ count: number }>(`${this.apiUrl}/count/${eventObjectId}`, { headers: this.getAuthHeaders() });
+    return this.api.get<{ count: number }>(`/participant/count/${eventObjectId}`);
   }
 
   getParticipantStatus(member: string, eventObjectId: string): Observable<Participant> {
-    return this.http.get<Participant>(`${this.apiUrl}?member=${member}&eventId=${eventObjectId}`, { headers: this.getAuthHeaders() });
+    return this.api.get<Participant>(`/participant?member=${member}&eventId=${eventObjectId}`);
   }
 
   joinEvent(participantData: Participant): Observable<any> {
-    return this.http.post(this.apiUrl, participantData, { headers: this.getAuthHeaders() });
+    return this.api.post('/participant', participantData);
   }
 
   leaveEvent(member: string, eventObjectId: string): Observable<any> {
-    return this.http.delete(`${this.apiUrl}?member=${member}&eventId=${eventObjectId}`, { headers: this.getAuthHeaders() });
+    return this.api.delete(`/participant?member=${member}&eventId=${eventObjectId}`);
   }
+
 }

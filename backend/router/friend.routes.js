@@ -1,170 +1,96 @@
 const express = require("express");
-const router = express.Router();
 const Friend = require("../models/friend");
+const { routeHandler, errorObject, errorDetail } = require("../utils/routeHandler");
+
+const router = express.Router();
+
+const FRIEND_FIELDS = 'name email image institute';
+
+// ดึงรายการเพื่อนพร้อมข้อมูลย่อของผู้ใช้ทั้งสองฝั่ง
+const findFriendsWithUsers = (filter) => Friend.find(filter)
+    .populate('userId1', FRIEND_FIELDS)
+    .populate('userId2', FRIEND_FIELDS)
+    .exec();
+
+// ส่งรายการเพื่อนกลับ หรือ 404 ถ้าไม่มีข้อมูล
+const sendFriendsOr404 = (res, friends, notFoundMessage) => {
+    if (!friends || friends.length === 0) {
+        return res.status(404).json({ message: notFoundMessage });
+    }
+    return res.json(friends);
+};
 
 // GET GetFriendByFriendId
-router.get("/:friendId", async (req, res) => {
-    const { friendId } = req.params;
-    try {
-        const data = await Friend.findOne({ friendId: friendId })
-            .populate('userId1') // Populate the userId1 with User data
-            .populate('userId2')
-            .exec();
-            
-        if (!data) {
-            return res.status(404).json({ message: "Friend not found" });
-        }
-        
-        return res.json(data); // data will include userId1 details
-    } catch (err) {
-        return res.status(500).json(err);
+router.get("/:friendId", routeHandler(async (req, res) => {
+    const friend = await Friend.findOne({ friendId: req.params.friendId })
+        .populate('userId1')
+        .populate('userId2')
+        .exec();
+    if (!friend) {
+        return res.status(404).json({ message: "Friend not found" });
     }
-});
+    return res.json(friend);
+}, errorObject(500)));
 
-// GET GetUserId1
-router.get("/imfor/:userId1", async (req, res) => {
-    const userId1 = req.params.userId1;
-    try {
-        // ค้นหาข้อมูล userId1 และ populate ฟิลด์ userId1
-        const data = await Friend.findOne({ userId1: userId1 })
-            .populate('userId1')
-            .exec();
-        
-        // ถ้าไม่พบข้อมูล ให้ส่งสถานะ 404
-        if (!data) {
-            return res.status(404).json({ message: 'User not found' });
-        }
-
-        // ส่งคืนเฉพาะข้อมูลของ userId1
-        const userId1Data = data.userId1;
-        return res.json(userId1Data);
-    } catch (err) {
-        // ถ้ามีข้อผิดพลาด ให้ส่งสถานะ 500
-        return res.status(500).json({ message: 'Error fetching userId1', error: err.message });
+// GET GetUserId1 (ส่งคืนเฉพาะข้อมูลของ userId1)
+router.get("/imfor/:userId1", routeHandler(async (req, res) => {
+    const friend = await Friend.findOne({ userId1: req.params.userId1 })
+        .populate('userId1')
+        .exec();
+    if (!friend) {
+        return res.status(404).json({ message: 'User not found' });
     }
-});
+    return res.json(friend.userId1);
+}, errorDetail(500, 'Error fetching userId1')));
 
-// GET GetFriends with status == accepted for both userId1 and userId2
-router.get("/accepted/:userId", async (req, res) => {
+// GET GetFriends with status == accepted (userId อาจเป็น userId1 หรือ userId2)
+router.get("/accepted/:userId", routeHandler(async (req, res) => {
     const { userId } = req.params;
-    try {
-        // ดึงข้อมูลเพื่อนที่มีสถานะเป็น accepted ซึ่ง userId อาจเป็น userId1 หรือ userId2
-        const data = await Friend.find({
-            $or: [
-                { userId1: userId, status: 'accepted' },
-                { userId2: userId, status: 'accepted' }
-            ]
-        })
-        .populate('userId1', 'name email image institute') // Populate ข้อมูลของ userId1
-        .populate('userId2', 'name email image institute') // Populate ข้อมูลของ userId2
+    const friends = await findFriendsWithUsers({
+        $or: [
+            { userId1: userId, status: 'accepted' },
+            { userId2: userId, status: 'accepted' }
+        ]
+    });
+    return sendFriendsOr404(res, friends, "No accepted friends found");
+}, errorDetail(500, 'Error fetching accepted friends')));
+
+// GET GetFriends with status == pending (เฉพาะคำขอที่ส่งถึง userId1)
+router.get("/pending/:userId1", routeHandler(async (req, res) => {
+    const friends = await findFriendsWithUsers({ userId1: req.params.userId1, status: 'pending' });
+    return sendFriendsOr404(res, friends, "No pending friends found");
+}, errorDetail(500, 'Error fetching pending friends')));
+
+// GET GetAllFriendsByUserId (ไม่สนสถานะ)
+router.get("/all/:userId1", routeHandler(async (req, res) => {
+    const friends = await Friend.find({ userId1: req.params.userId1 })
+        .populate('userId2')
         .exec();
-
-        if (!data || data.length === 0) {
-            return res.status(404).json({ message: "No accepted friends found" });
-        }
-
-        return res.json(data);
-    } catch (err) {
-        return res.status(500).json({ message: 'Error fetching accepted friends', error: err.message });
-    }
-});
-
-
-// GET GetFriendByUserIds with status == pending
-router.get("/pending/:userId1", async (req, res) => {
-    const { userId1 } = req.params;
-    try {
-        // ดึงข้อมูลเพื่อนที่มีสถานะเป็น pending ซึ่ง userId1 หรือ userId2
-        const data = await Friend.find({ 
-            $or: [
-                { userId1: userId1, status: 'pending' },
-                
-            ]
-        })
-        .populate('userId1', 'name email image institute') // Populate ข้อมูลของ userId1
-        .populate('userId2', 'name email image institute') // Populate ข้อมูลของ userId2
-        .exec();
-
-        if (!data || data.length === 0) {
-            return res.status(404).json({ message: "No pending friends found" });
-        }
-
-        return res.json(data);
-    } catch (err) {
-        return res.status(500).json({ message: 'Error fetching pending friends', error: err.message });
-    }
-});
-
-
-// GET GetAllFriendsByUserId
-router.get("/all/:userId1", async (req, res) => {
-    const { userId1 } = req.params;
-    try {
-        // ค้นหาเพื่อนทั้งหมดของ userId1 โดยไม่สนสถานะ
-        const data = await Friend.find({
-            userId1: userId1
-        })
-        .populate('userId2') // Populate ข้อมูลของ userId2
-        .exec();
-        // ตรวจสอบว่ามีเพื่อนหรือไม่
-        if (!data || data.length === 0) {
-            return res.status(404).json({ message: "No friends found" });
-        }
-
-        // ส่งคืนรายการเพื่อนทั้งหมดเป็น JSON
-        return res.json(data);
-    } catch (err) {
-        // จัดการ error และส่ง error message กลับไปที่ client
-        return res.status(500).json({ message: 'Error fetching friends', error: err.message });
-    }
-});
+    return sendFriendsOr404(res, friends, "No friends found");
+}, errorDetail(500, 'Error fetching friends')));
 
 // PUT UpdateFriendStatus
-router.put("/updateFriendAccepted", async (req, res) => {
+router.put("/updateFriendAccepted", routeHandler(async (req, res) => {
     const { userId1, userId2 } = req.body;
-    try {
-        const updatedFriend = await Friend.findOneAndUpdate(
-            {
-                userId1: userId1,
-                userId2: userId2
-            },
-            {
-                status: 'accepted'
-            },
-            { new: true }
-        ).exec();
-
-        if (!updatedFriend) {
-            return res.status(404).json({ message: "Friend not found" });
-        }
-        return res.json(updatedFriend);
-    } catch (err) {
-        return res.status(500).json({ message: 'Error updating friend status', error: err.message });
+    const updatedFriend = await Friend.findOneAndUpdate(
+        { userId1, userId2 },
+        { status: 'accepted' },
+        { new: true }
+    ).exec();
+    if (!updatedFriend) {
+        return res.status(404).json({ message: "Friend not found" });
     }
-});
+    return res.json(updatedFriend);
+}, errorDetail(500, 'Error updating friend status')));
 
 // DELETE Friend by userId1 and userId2 (รองรับการสลับ userId1 และ userId2)
-router.delete("/deleteFriend/:userId1/:userId2", async (req, res) => {
+router.delete("/deleteFriend/:userId1/:userId2", routeHandler(async (req, res) => {
     const { userId1, userId2 } = req.params;
-    try {
-        // ค้นหาและลบ friend ไม่ว่าจะ userId1, userId2 จะถูกสลับกันหรือไม่
-        const deletedFriend = await Friend.findOneAndDelete({
-            $or: [
-                { userId1: userId1, userId2: userId2 },
-                { userId1: userId2, userId2: userId1 }
-            ]
-        }).exec();
-
-        if (!deletedFriend) {
-            return res.status(404).json({ message: "Friend not found" });
-        }
-
-        return res.json({ message: "Friend deleted successfully", deletedFriend });
-    } catch (err) {
-        return res.status(500).json({ message: 'Error deleting friend', error: err.message });
+    const deletedFriend = await Friend.findOneAndDelete(Friend.betweenUsers(userId1, userId2)).exec();
+    if (!deletedFriend) {
+        return res.status(404).json({ message: "Friend not found" });
     }
-});
-
-
+    return res.json({ message: "Friend deleted successfully", deletedFriend });
+}, errorDetail(500, 'Error deleting friend')));
 
 module.exports = router;

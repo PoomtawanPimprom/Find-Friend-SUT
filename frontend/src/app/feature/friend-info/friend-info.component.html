@@ -55,11 +55,11 @@
                     <!-- Modal for displaying friend details -->
                     <div *ngIf="selectedFriend" class="modal" tabindex="-1" role="dialog" aria-labelledby="friendModalLabel" aria-hidden="true">
                         <div class="modal-bg " role="document">
-                            <div *ngIf="showAlert" class="alert text-center fixed-alert" role="alert"[ngClass]="{
-                                'alert-success': alertMessage === 'เพิ่มเพื่อนสำเร็จ',
-                                'alert-danger': alertMessage === 'เกิดข้อผิดพลาดโปรดลองใหม่' || alertMessage === 'ไม่สามารถเพิ่มตัวเองเป็นเพื่อนได้'
+                            <div *ngIf="alert.visible" class="alert text-center fixed-alert" role="alert"[ngClass]="{
+                                'alert-success': alert.message === 'เพิ่มเพื่อนสำเร็จ',
+                                'alert-danger': alert.message === 'เกิดข้อผิดพลาดโปรดลองใหม่' || alert.message === 'ไม่สามารถเพิ่มตัวเองเป็นเพื่อนได้'
                             }">
-                                {{ alertMessage }}
+                                {{ alert.message }}
                             </div>
                             <div class="modal-content">
                                 <div class="modal-header">

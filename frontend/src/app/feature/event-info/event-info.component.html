@@ -8,8 +8,8 @@
             <button type="button" class="btn btn-danger" style="width: 100%;" (click)="onCloseConfirm()">ยกเลิก</button>
         </div>
     </div>
-    <div *ngIf="showAlert" class="alert alert-success text-center fixed-alert" role="alert">
-        {{ alertMessage }}
+    <div *ngIf="alert.visible" class="alert alert-success text-center fixed-alert" role="alert">
+        {{ alert.message }}
     </div>
     <div class="row">
         <div class="col-sm-12 my-3">
@@ -35,7 +35,7 @@
                                 <p class="mb-2"><strong>ผู้จัด :</strong>
                                     {{creatorName.toUpperCase()}}</p>
                                 <p class="mb-2"><strong>สถานที่ :</strong> {{selectedEvent.location}}</p>
-                                <p class="mb-2">จัดวันที่ {{formatDate(selectedEvent.date_time)}}</p>
+                                <p class="mb-2">จัดวันที่ {{selectedEvent.date_time | thaiDateTime}}</p>
                                 <p class="mb-2">จำนวนผู้เข้าร่วม {{participantCount}} คน</p>
                                 <button *ngIf="selectedEvent && participantCount !== undefined && member !== ''"
                                     type="button" class="btn"
@@ -49,14 +49,6 @@
                             <component-input-comment />
                         </div>
                     </div>
-                    <!-- <div class="col-sm-6"></div>
-                    <div class="col-sm-6 my-3">
-                        <div class="card" style="box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);">
-                            <div style="margin: 16px;">
-                                <component-show-comment/>
-                            </div>
-                        </div>
-                    </div> -->
                 </div>
             </div>
         </div>

@@ -1,8 +1,9 @@
 import { Component, Input, OnInit } from '@angular/core';
-import { commentInterface } from '../../../interfaces/comment.model';
-import { HttpClient } from '@angular/common/http';
-import { ProfileService } from '../../../service/profile/profile.service';
 import { userInterface } from '../../../interfaces/user.model';
+import { ProfileService } from '../../../service/profile/profile.service';
+import { SessionService } from '../../../service/session/session.service';
+
+/** Preview of the comment being written, shown with the current user's name and picture. */
 @Component({
   selector: 'component-show-comment',
   templateUrl: './show-comment.component.html',
@@ -10,22 +11,12 @@ import { userInterface } from '../../../interfaces/user.model';
 })
 export class ShowCommentComponent implements OnInit {
   @Input() comment: string = '';
-  objectId_user!: string
-  
-  oneComments: commentInterface[] = [];
-  user!:userInterface
+  user!: userInterface;
 
-  constructor(private http: HttpClient, private profileService: ProfileService) { }
+  constructor(private profileService: ProfileService, private session: SessionService) { }
 
   ngOnInit(): void {
-    this.objectId_user = String(localStorage.getItem("_id"))
-    this.fetchCommentData();
-  }
-
-  fetchCommentData() {
-    this.profileService.getUserByObjectId(this.objectId_user)
-      .subscribe(result => {
-        this.user = result
-      });
+    this.profileService.getUserByObjectId(String(this.session.userObjectId))
+      .subscribe(user => this.user = user);
   }
 }

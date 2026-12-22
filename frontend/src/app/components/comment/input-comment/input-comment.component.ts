@@ -1,10 +1,13 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { commentInterface } from '../../../interfaces/comment.model';
-import { HttpClient } from '@angular/common/http';
 import { CustomValidators } from '../../../customs/customValidators';
+import { FORBIDDEN_WORDS } from '../../../customs/forbiddenWords';
+import { commentInterface } from '../../../interfaces/comment.model';
 import { CommentService } from '../../../service/comment/comment.service';
+import { SessionService } from '../../../service/session/session.service';
+
+const MAX_COMMENT_LENGTH = 100;
 
 @Component({
   selector: 'component-input-comment',
@@ -12,144 +15,97 @@ import { CommentService } from '../../../service/comment/comment.service';
   styleUrl: './input-comment.component.css'
 })
 export class InputCommentComponent implements OnInit {
-  private route = inject(ActivatedRoute);
-  //form
-  inputCommentFormGroup!: FormGroup;
-  CommentupdateFormGroup!: FormGroup;
-  replyCommentFormGroup!: FormGroup;
-
-  selectUpdateCommentId!: string
-  selectdeleteCommentId!: string
-
-  objectID_event!: string
-  objectID_user!: string | null
+  readonly newCommentForm: FormGroup = this.fb.group({ inputComment: this.commentControl() });
+  readonly editCommentForm: FormGroup = this.fb.group({ Commentupdate: this.commentControl() });
+  readonly replyForm: FormGroup = this.fb.group({ replyComment: this.commentControl() });
 
   comments: commentInterface[] = [];
+  isPreviewVisible: boolean = false;
 
-  dropdownshowstate: boolean = false;
+  private commentIdToEdit!: string;
+  private commentIdToDelete!: string;
+  private eventObjectId!: string;
+  private currentUserId: string | null = this.session.userObjectId;
 
-  constructor(private http: HttpClient, private fb: FormBuilder, private CommentService: CommentService) { }
+  constructor(
+    private fb: FormBuilder,
+    private route: ActivatedRoute,
+    private commentService: CommentService,
+    private session: SessionService,
+  ) { }
 
-  ngOnInit() {
+  ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
-      this.objectID_event = params.get("id")!;
-    })
-    this.objectID_user = localStorage.getItem("_id");
-    this.initForms();
-    this.fetchCommentData()
-  }
-
-
-  private initForms() {
-    this.inputCommentFormGroup = this.fb.group({
-      inputComment: ['', [Validators.required, CustomValidators.forbiddenWords(['กู', 'มึง', 'สัส', 'ควย']), CustomValidators.maxLength(100)]]
+      this.eventObjectId = params.get('id')!;
     });
-
-    this.CommentupdateFormGroup = this.fb.group({
-      Commentupdate: ['', [Validators.required, CustomValidators.forbiddenWords(['กู', 'มึง', 'สัส', 'ควย']), CustomValidators.maxLength(100)]]
-    });
-
-    this.replyCommentFormGroup = this.fb.group({
-      replyComment: ['', [Validators.required, CustomValidators.forbiddenWords(['กู', 'มึง', 'สัส', 'ควย']), CustomValidators.maxLength(100)]]
-    });
+    this.fetchComments();
   }
 
-  isCurrentUser(itemId: string): boolean {
-    return this.objectID_user === itemId;
+  isCurrentUser(userObjectId: string): boolean {
+    return this.currentUserId === userObjectId;
   }
 
-  fetchCommentData() {
-    this.CommentService.getCommentByEventObjectId(this.objectID_event)
-      .subscribe(result => {
-        this.comments = result;
-      })
-  }
-  deleteCommentByObID(_id: string) {
-    this.CommentService.deleteCommentByObID(_id)
-      .subscribe(result => {
-        this.fetchCommentData();
-      });
+  togglePreview(): void {
+    this.isPreviewVisible = !this.isPreviewVisible;
   }
 
-  createComment(commentData: any) {
-    this.CommentService.createComment(commentData)
-      .subscribe(result => {
-        this.fetchCommentData();
-      })
-    this.inputCommentFormGroup.reset();
+  createComment(): void {
+    const comment = this.newCommentForm.value.inputComment;
+    if (comment === '') return;
+
+    this.commentService.createComment({
+      comment,
+      event_objectId: this.eventObjectId,
+      object_userId: this.currentUserId
+    }).subscribe(() => this.fetchComments());
+    this.newCommentForm.reset();
   }
 
-  createReplycomment(commentReplyData: any) {
-    this.CommentService.createReplyComment(commentReplyData)
-      .subscribe(result => {
-        this.fetchCommentData();
-      })
-    this.replyCommentFormGroup.reset();
+  createReply(parentCommentId: string): void {
+    const comment = this.replyForm.value.replyComment;
+    if (comment === '') return;
+
+    this.commentService.createReplyComment({
+      objParentComment: parentCommentId,
+      comment,
+      object_userId: this.currentUserId
+    }).subscribe(() => this.fetchComments());
+    this.replyForm.reset();
   }
 
-  updateComment() {
-    const comment = this.CommentupdateFormGroup.get("Commentupdate")?.value
-    this.CommentService.updateComment(this.selectUpdateCommentId, comment)
-      .subscribe(result => {
-        this.fetchCommentData();
-      })
-    this.CommentupdateFormGroup.reset();
+  selectCommentToEdit(commentId: string): void {
+    this.commentIdToEdit = commentId;
   }
 
-  //Onclick 
-  onClickCreateCommet() {
-    const comment = this.inputCommentFormGroup.get("inputComment")?.value
-    if(comment === undefined || comment === ""){
-       return  ; 
-    }
-    const dataComment = {
-      comment: comment,
-      event_objectId: this.objectID_event,
-      object_userId: this.objectID_user
-    }
-    this.createComment(dataComment)
-  };
-
-  onClickCreateReplyComment(objParentComment: string) {
-    const comment = this.replyCommentFormGroup.get("replyComment")?.value
-    if(comment === undefined || comment === ""){
-      return  ; 
-   }
-    const dataReply = {
-      objParentComment: objParentComment,
-      comment: comment,
-      object_userId: this.objectID_user
-    }
-    this.createReplycomment(dataReply)
+  fillEditForm(comment: string): void {
+    this.editCommentForm.setValue({ Commentupdate: comment });
   }
 
-  //delete
-  async onClickSelectDeleteComment(_id: string) {
-    this.selectdeleteCommentId = _id
+  updateComment(): void {
+    this.commentService.updateComment(this.commentIdToEdit, this.editCommentForm.value.Commentupdate)
+      .subscribe(() => this.fetchComments());
+    this.editCommentForm.reset();
   }
 
-  async onClickDeleteComment() {
-    this.deleteCommentByObID(this.selectdeleteCommentId);
+  selectCommentToDelete(commentId: string): void {
+    this.commentIdToDelete = commentId;
   }
 
-  //update
-  async onClickUpdateComment(_id: string) {
-    this.updateComment();
+  deleteComment(): void {
+    this.commentService.deleteCommentByObID(this.commentIdToDelete)
+      .subscribe(() => this.fetchComments());
   }
 
-  async onClikeSelectComment(_id: string) {
-    this.selectUpdateCommentId = _id;
+  private fetchComments(): void {
+    this.commentService.getCommentByEventObjectId(this.eventObjectId)
+      .subscribe(comments => this.comments = comments);
   }
 
-  async onClikeSelectUpdateComment(text: string) {
-    this.CommentupdateFormGroup.setValue({
-      Commentupdate: text
-    })
+  private commentControl() {
+    return ['', [
+      Validators.required,
+      CustomValidators.forbiddenWords(FORBIDDEN_WORDS),
+      CustomValidators.maxLength(MAX_COMMENT_LENGTH)
+    ]];
   }
-
-  //show button 
-  onClickToggleShowComment() {
-    this.dropdownshowstate = !this.dropdownshowstate;
-  }
-
 }

@@ -5,8 +5,8 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
 </head>
 
-<div *ngIf="showAlert" class="alert alert-success text-center fixed-alert" role="alert">
-    {{ alertMessage }}
+<div *ngIf="alert.visible" class="alert alert-success text-center fixed-alert" role="alert">
+    {{ alert.message }}
 </div>
 <nav class="navbar navbar-expand-lg navbar-dark" style="background-color: #072540; z-index: 100;">
     <a class="navbar-brand" style="padding-left: 26px; padding-right: 26px;">
