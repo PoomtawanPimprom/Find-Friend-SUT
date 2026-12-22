@@ -2,7 +2,7 @@ import { APP_BASE_HREF } from '@angular/common';
 import { CommonEngine } from '@angular/ssr/node';
 import express from 'express';
 import { fileURLToPath } from 'node:url';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, extname, join, resolve } from 'node:path';
 import AppServerModule from './src/main.server';
 
 // The Express app is exported so that it can be used by serverless Functions.
@@ -42,8 +42,10 @@ export function app(): express.Express {
     maxAge: '1y',
     index: 'index.html',
     setHeaders: (res, path) => {
-      // Its name has no hash, so a changed address would go unnoticed for a year.
-      if (basename(path) === 'config.js') res.setHeader('Cache-Control', 'no-cache');
+      // Names without a hash: a new version would go unnoticed for a year.
+      if (basename(path) === 'config.js' || extname(path) === '.html') {
+        res.setHeader('Cache-Control', 'no-cache');
+      }
     },
   }));
 
