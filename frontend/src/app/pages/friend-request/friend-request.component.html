@@ -1,91 +1,102 @@
-<app-navbar *ngIf="isNavbar"/>
-<app-loading *ngIf="isLoading"></app-loading>
-<div *ngIf="!isLoading">
-<div class="container-fluid" style="background: linear-gradient(135deg, #072540, #79ACEE, #81CEDE, #C3E8EB);">
-    <div *ngIf="showAlert" class="alert text-center fixed-alert" role="alert"[ngClass]="{
+@if (isNavbar) {
+  <app-navbar/>
+}
+@if (isLoading) {
+  <app-loading></app-loading>
+}
+@if (!isLoading) {
+  <div>
+    <div class="container-fluid" style="background: linear-gradient(135deg, #072540, #79ACEE, #81CEDE, #C3E8EB);">
+      @if (showAlert) {
+<div class="alert text-center fixed-alert" role="alert"[ngClass]="{
         'alert-success': alertMessage === 'เป็นเพื่อนกันแล้ว' || alertMessage === 'ลบเพื่อนสำเร็จ',
         'alert-danger': alertMessage === 'เกิดข้อผิดพลาดโปรดลองใหม่' || alertMessage === 'เกิดข้อผิดพลาดในการลบเพื่อน'
     }">
-        {{ alertMessage }}
-    </div>
-    
-    <div class="row">
+          {{ alertMessage }}
+        </div>
+      }
+      <div class="row">
         <div class="col-md-3 my-3">
-            <div class="sidebar">
-                <div class="profile-card" *ngIf="user && user.name"> <!-- ตรวจสอบว่า user และ name มีค่า -->
-                    <div class="row my-2">
-                        <div class="col-6">
-                            <img [src]="user.image" alt="Profile" class="mb-3">
-                        </div>
-                        <div class="col-6 my-3">
-                            <h5 style="color: #082540;">{{user.name}}</h5>
-                            <p class="text-muted">{{user.institute}}</p>
-                        </div>
-                    </div>
-                    <div class="row">
-                        <div class="col-6" style="border-right: 2px solid #f0f0fc;">
-                            <p class="mb-0 h5" style="color: #082540;">{{friends.length}}</p>
-                            <small class="text-muted">Friends</small>
-                        </div>
-                        <div class="col-6">
-                            <p class="mb-0 h5" style="color: #082540;">{{event.length}}</p>
-                            <small class="text-muted">Event</small>
-                        </div>
-                    </div>
-                </div>                
-                <hr class="my-4" style="border: 2px solid #f5f5ff;">
-                <app-sidebar (filterInstitute)="onFilterInstitute($event)"></app-sidebar>
-            </div>
+          <div class="sidebar">
+            @if (user && user.name) {
+              <div class="profile-card"> <!-- ตรวจสอบว่า user และ name มีค่า -->
+                <div class="row my-2">
+                  <div class="col-6">
+                    <img [src]="user.image" alt="Profile" class="mb-3">
+                  </div>
+                  <div class="col-6 my-3">
+                    <h5 style="color: #082540;">{{user.name}}</h5>
+                    <p class="text-muted">{{user.institute}}</p>
+                  </div>
+                </div>
+                <div class="row">
+                  <div class="col-6" style="border-right: 2px solid #f0f0fc;">
+                    <p class="mb-0 h5" style="color: #082540;">{{friends.length}}</p>
+                    <small class="text-muted">Friends</small>
+                  </div>
+                  <div class="col-6">
+                    <p class="mb-0 h5" style="color: #082540;">{{event.length}}</p>
+                    <small class="text-muted">Event</small>
+                  </div>
+                </div>
+              </div>
+            }
+            <hr class="my-4" style="border: 2px solid #f5f5ff;">
+            <app-sidebar (filterInstitute)="onFilterInstitute($event)"></app-sidebar>
+          </div>
         </div>
         <div class="col-md-9 my-3" style="height: 100vh; overflow-x: auto;">
-            <div class="main-content">
-                <div class="d-flex justify-content-between align-items-center mb-4">
-                    <h3 style="color: #082540; margin-left: 20px;">คำขอเป็นเพื่อน</h3>
-                    <div class="d-flex">
-                        <input 
-                        type="text" 
-                        class="form-control search-bar me-2" 
-                        style="color: #082540; border: 1px solid #082540;" 
-                        placeholder="ค้นหาเพื่อนของคุณ" 
-                        [(ngModel)]="search" 
-                        (ngModelChange)="onSearchFriend()"
-                    >
-                    <a class="btn"
-                        href="/friend"
-                        style="width: 200px; border-radius: 10px; color: #082540; border: none;">เพื่อนของคุณ</a>
-                    </div>
+          <div class="main-content">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+              <h3 style="color: #082540; margin-left: 20px;">คำขอเป็นเพื่อน</h3>
+              <div class="d-flex">
+                <input
+                  type="text"
+                  class="form-control search-bar me-2"
+                  style="color: #082540; border: 1px solid #082540;"
+                  placeholder="ค้นหาเพื่อนของคุณ"
+                  [(ngModel)]="search"
+                  (ngModelChange)="onSearchFriend()"
+                  >
+                  <a class="btn"
+                    href="/friend"
+                  style="width: 200px; border-radius: 10px; color: #082540; border: none;">เพื่อนของคุณ</a>
                 </div>
-                <div class="friends-container">
-                    <div class="friend-wrapper" *ngFor="let item of filteredFriends; let i = index">
-                        <div class="friend-card"
-                        [ngStyle]="{'animation-delay': (i * 0.16) + 's'}"
-                        >
-                            <img [src]="getImage(item)" alt="Friend image" class="mb-3">
-                            <div class="card-body">
-                                <h5 style="color: #082540;">{{getName(item)}}</h5>
-                                <p class="text-muted">{{getInstitute(item)}}</p>
-                            </div>
-                            <div class="row">
-                                <div class="col-6">
-                                    <button class="btn btn-secondary btn-sm w-100 main-btn" 
-                                    (click)="acceptedFriend(item.userId2)"
-                                    style="background: #79ACEE; border: none;">
-                                ยืนยัน
-                            </button>
-                                </div>
-                                <div class="col-6">
-                                    <button class="btn btn-secondary btn-sm w-100" 
-                                    (click)="deleteFriend(item)"
-                                    style="background: #F6F4F0; border: none; color: #EA2C2C;">
-                                ลบ
-                            </button>
-                                </div>
-                            </div>
+              </div>
+              <div class="friends-container">
+                @for (item of filteredFriends; track item; let i = $index) {
+                  <div class="friend-wrapper">
+                    <div class="friend-card"
+                      [ngStyle]="{'animation-delay': (i * 0.16) + 's'}"
+                      >
+                      <img [src]="getImage(item)" alt="Friend image" class="mb-3">
+                      <div class="card-body">
+                        <h5 style="color: #082540;">{{getName(item)}}</h5>
+                        <p class="text-muted">{{getInstitute(item)}}</p>
+                      </div>
+                      <div class="row">
+                        <div class="col-6">
+                          <button class="btn btn-secondary btn-sm w-100 main-btn"
+                            (click)="acceptedFriend(item.userId2)"
+                            style="background: #79ACEE; border: none;">
+                            ยืนยัน
+                          </button>
                         </div>
+                        <div class="col-6">
+                          <button class="btn btn-secondary btn-sm w-100"
+                            (click)="deleteFriend(item)"
+                            style="background: #F6F4F0; border: none; color: #EA2C2C;">
+                            ลบ
+                          </button>
+                        </div>
+                      </div>
                     </div>
-                </div>
-            </div>                
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
         </div>
+      </div>
     </div>
-</div>
-</div>
+  }
