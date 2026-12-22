@@ -1,100 +1,59 @@
-require("dotenv").config();
 const express = require('express');
-const mongoose = require('mongoose');
-const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
-
-// Model
 const User = require('../models/user');
+const { routeHandler } = require('../utils/routeHandler');
+const nextSequentialId = require('../utils/nextSequentialId');
 
 const router = express.Router();
-const ObjectId = mongoose.Types.ObjectId;
 
-const makeHash = async (plainText) => {
-    const saltRounds = 10
-    const salt = await bcrypt.genSalt(saltRounds);
-    const result = await bcrypt.hash(plainText, salt);
-    return result;
+const SALT_ROUNDS = 10;
+const DEFAULT_PROFILE_IMAGE = "https://img5.pic.in.th/file/secure-sv1/360_F_64676383_LdbmhiNM6Ypzb3FM4PPuFP9rHe7ri8Ju.jpg";
+
+// Tells which of the submitted credentials is already taken (null when none matches exactly)
+const getDuplicateMessage = (existingUser, username, email) => {
+    const sameUsername = existingUser.username === username;
+    const sameEmail = existingUser.email === email;
+    if (sameUsername && sameEmail) return 'ชื่อผู้ใช้และอีเมลถูกใช้งานแล้ว';
+    if (sameUsername) return 'ชื่อผู้ใช้ถูกใช้งานแล้ว';
+    if (sameEmail) return 'อีเมลถูกใช้งานแล้ว';
+    return null;
 };
 
-const insertUser = async (data) => {
+const hashPassword = async (plaintext) => bcrypt.hash(plaintext, await bcrypt.genSalt(SALT_ROUNDS));
+
+const getNextUserId = async () => {
     try {
-        const user = new User(data);
-        const savedUser = await user.save();
-        return { message: "sign up successful" }
+        return await nextSequentialId(User, 'userId');
     } catch (err) {
+        // Not a number, so saving the user fails validation and signup answers 400
         return { message: err.message };
     }
-}
+};
 
-const getLatestUser = async () => {
-    try {
-        const LatestUser = await User.findOne().sort({ userId: -1 });
+router.post('/', routeHandler(async (req, res) => {
+    const { username, email, password } = req.body;
 
-        if (LatestUser) {
-            number = parseInt(LatestUser.userId, 10) + 1;
-            return parseInt(number)
-        }
-        else {
-            number = 1
-            return number
-        }
-
-    } catch (err) {
-        return { message: err.message };
+    const existingUser = await User.findOne({ $or: [{ username }, { email }] });
+    const duplicateMessage = existingUser && getDuplicateMessage(existingUser, username, email);
+    if (duplicateMessage) {
+        return res.status(400).json({ state: false, message: duplicateMessage });
     }
-}
 
-const checkExistingUser = async (username, email) => {
+    const user = new User({
+        password: await hashPassword(password),
+        userId: await getNextUserId(),
+        name: username,
+        username,
+        email,
+        image: DEFAULT_PROFILE_IMAGE,
+    });
+
     try {
-        const user = await User.findOne({ $or: [{ username }, { email }] });
-        return user;
+        await user.save();
     } catch (err) {
-        throw new Error(err.message);
+        return res.status(400).json({ state: false, message: err.message });
     }
-}
-
-// Method
-router.post('/', async (req, res) => {
-    try {
-        const { username, email } = req.body;
-        
-        const existingUser = await checkExistingUser(username, email);
-
-        if (existingUser) {
-            if (existingUser.username === username && existingUser.email === email) {
-                return res.status(400).json({ state: false, message: 'ชื่อผู้ใช้และอีเมลถูกใช้งานแล้ว' });
-            }
-            if (existingUser.username === username) {
-                return res.status(400).json({ state: false, message: 'ชื่อผู้ใช้ถูกใช้งานแล้ว' });
-            }
-            if (existingUser.email === email) {
-                return res.status(400).json({ state: false, message: 'อีเมลถูกใช้งานแล้ว' });
-            }
-        }
-
-        const hashPassword = await makeHash(req.body.password);
-        const number = await getLatestUser();
-
-        const payload = {
-            userId: number,
-            name: req.body.username,
-            username: req.body.username,
-            password: hashPassword,
-            email: req.body.email,
-            image: "https://img5.pic.in.th/file/secure-sv1/360_F_64676383_LdbmhiNM6Ypzb3FM4PPuFP9rHe7ri8Ju.jpg", // default profile
-        }
-
-        const result = await insertUser(payload);
-
-        if (result.message === "sign up successful") {
-            return res.status(200).json({ state: true, message: result.message });
-        } else {
-            return res.status(400).json({ state: false, message: result.message });
-        }
-    } catch (err) {
-        return res.status(500).json({ state: false, message: err.message });
-    }
-});
+    return res.status(200).json({ state: true, message: "sign up successful" });
+}, (err, res) => res.status(500).json({ state: false, message: err.message })));
 
 module.exports = router;

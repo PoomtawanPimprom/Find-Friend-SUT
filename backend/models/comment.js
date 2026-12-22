@@ -1,6 +1,4 @@
 const mongoose = require("mongoose");
-const Event = require("../models/event");
-const User = require("../models/user");
 const commentSchema = new mongoose.Schema({
     comment: String,
     eventObjId: String,

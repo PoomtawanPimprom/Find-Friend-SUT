@@ -1,89 +1,59 @@
 const express = require("express");
-const router = express.Router();
 const Participant = require("../models/participant");
 const authorization = require("../middleware/authentication");
+const { routeHandler, errorObject } = require("../utils/routeHandler");
+const nextSequentialId = require("../utils/nextSequentialId");
 
-// GET GetParticipantByMemberAndEventId (used for check button)
-router.get("/", authorization, async (req, res) => {
+const router = express.Router();
+
+// GET participant by member and event (used to choose the join/leave button)
+router.get("/", authorization, routeHandler(async (req, res) => {
   const { member, eventId } = req.query;
-  try {
-    const data = await Participant.findOne({ member: member, eventId: eventId }).populate('member').populate('eventId');
-    
-    if (data) {
-      return res.json(data);
-    } else {
-      return res.status(404).json("Participant not found.");
-    }
-  } catch (err) {
-    return res.status(500).json(err);
+  const participant = await Participant.findOne({ member, eventId })
+    .populate("member")
+    .populate("eventId");
+  if (!participant) {
+    return res.status(404).json("Participant not found.");
   }
-});
+  return res.json(participant);
+}, errorObject(500)));
 
-// POST CreateParticipant (used)
-router.post("/", authorization, async (req, res) => {
+// POST create participant (member and eventId are ObjectIds)
+router.post("/", authorization, routeHandler(async (req, res) => {
   const { member, eventId, status } = req.body;
+  const newParticipant = new Participant({
+    participantId: await nextSequentialId(Participant, "participantId"),
+    member,
+    eventId,
+    status,
+  });
+  await newParticipant.save();
+  return res.status(201).json(newParticipant);
+}, errorObject(400)));
 
-  try {
-    const latestParticipant = await Participant.findOne().sort({ participantId: -1 });
-    let newParticipantId = 1;
-    if (latestParticipant) {
-      newParticipantId = parseInt(latestParticipant.participantId, 10) + 1;
-    }
-
-    const newParticipant = new Participant({
-      participantId: newParticipantId,
-      member, // This should be ObjectId
-      eventId, // This should be ObjectId
-      status,
-    });
-
-    await newParticipant.save();
-
-    return res.status(201).json(newParticipant);
-  } catch (err) {
-    return res.status(400).json(err);
-  }
-});
-
-// DELETE DeleteParticipantByMemberAndEventId (used)
-router.delete("/", authorization, async (req, res) => {
+// DELETE participant by member and event
+router.delete("/", authorization, routeHandler(async (req, res) => {
   const { member, eventId } = req.query;
-  try {
-    const deleteParticipant = await Participant.findOneAndDelete({ member: member, eventId: eventId });
-    if (deleteParticipant) {
-      return res.status(200).json("Delete complete!");
-    } else {
-      return res.status(404).json("Participant not found.");
-    }
-  } catch (err) {
-    return res.status(400).json(err);
+  const deletedParticipant = await Participant.findOneAndDelete({ member, eventId });
+  if (!deletedParticipant) {
+    return res.status(404).json("Participant not found.");
   }
-});
+  return res.status(200).json("Delete complete!");
+}, errorObject(400)));
 
-// GET GetLatestParticipantId (used)
-router.get("/latest/participantId", authorization, async (req, res) => {
-  try {
-    const latestParticipant = await Participant.findOne().sort({ participantId: -1 });
-    if (!latestParticipant) {
-      return res.status(404).json({ message: "No participants found" });
-    }
-    return res.status(200).json({ latestParticipantId: latestParticipant.participantId });
-  } catch (err) {
-    return res.status(500).json(err);
+// GET latest participantId
+router.get("/latest/participantId", authorization, routeHandler(async (req, res) => {
+  const latestParticipant = await Participant.findOne().sort({ participantId: -1 });
+  if (!latestParticipant) {
+    return res.status(404).json({ message: "No participants found" });
   }
-});
+  return res.status(200).json({ latestParticipantId: latestParticipant.participantId });
+}, errorObject(500)));
 
-// GET CountMemberByEventId (used)
-router.get("/count/:objectId", authorization, async (req, res) => {
-  const { objectId } = req.params;
-
-  try {
-    const participantCount = await Participant.countDocuments({ eventId: objectId });
-    
-    return res.status(200).json({ count: participantCount });
-  } catch (err) {
-    return res.status(500).json(err);
-  }
-});
+// GET number of participants of an event
+router.get("/count/:objectId", authorization, routeHandler(async (req, res) => {
+  const count = await Participant.countDocuments({ eventId: req.params.objectId });
+  return res.status(200).json({ count });
+}, errorObject(500)));
 
 module.exports = router;
