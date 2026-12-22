@@ -2,9 +2,12 @@ const express = require("express");
 const mongoose = require("mongoose");
 const User = require("../models/user");
 const Friend = require("../models/friend");
+const authorization = require("../middleware/authentication");
+const { isCurrentUser, sendForbidden, requireSelf } = require("../middleware/ownership");
 const { routeHandler, errorObject, errorMessage, errorDetail } = require("../utils/routeHandler");
 
 const router = express.Router();
+router.use(authorization);
 const { ObjectId } = mongoose.Types;
 
 // GET all users
@@ -26,8 +29,8 @@ router.get("/userData/:id", routeHandler(async (req, res) => {
     return res.status(200).json(user);
 }, errorDetail(500, "Server error")));
 
-// PUT updateUser
-router.put('/:object_userId', routeHandler(async (req, res) => {
+// PUT updateUser (own profile only)
+router.put('/:object_userId', requireSelf('object_userId'), routeHandler(async (req, res) => {
     const _id = req.params.object_userId;
     const { user } = req.body;
     if (!ObjectId.isValid(_id)) {
@@ -53,13 +56,18 @@ router.put('/:object_userId', routeHandler(async (req, res) => {
     return res.status(201).json(updatedUser);
 }, errorMessage(400)));
 
-// POST เพิ่มเพื่อน
+// POST เพิ่มเพื่อน (userId1 คือผู้รับคำขอ, userId2 คือผู้ส่งคำขอ)
 router.post('/addFriend', routeHandler(async (req, res) => {
     const { userId1, userId2 } = req.body;
 
     // ตรวจสอบว่า User IDs ถูกส่งมาครบ
     if (!userId1 || !userId2) {
         return res.status(400).json({ message: 'User IDs are required' });
+    }
+
+    // ส่งคำขอได้ในนามของตัวเองเท่านั้น
+    if (!isCurrentUser(req, userId2)) {
+        return sendForbidden(res);
     }
 
     // ตรวจสอบว่า userId1 และ userId2 เป็นผู้ใช้คนเดียวกันหรือไม่

@@ -1,6 +1,7 @@
 const express = require("express");
 const Participant = require("../models/participant");
 const authorization = require("../middleware/authentication");
+const { isCurrentUser, sendForbidden } = require("../middleware/ownership");
 const { routeHandler, errorObject } = require("../utils/routeHandler");
 const nextSequentialId = require("../utils/nextSequentialId");
 
@@ -21,6 +22,9 @@ router.get("/", authorization, routeHandler(async (req, res) => {
 // POST create participant (member and eventId are ObjectIds)
 router.post("/", authorization, routeHandler(async (req, res) => {
   const { member, eventId, status } = req.body;
+  if (!isCurrentUser(req, member)) {
+    return sendForbidden(res);
+  }
   const newParticipant = new Participant({
     participantId: await nextSequentialId(Participant, "participantId"),
     member,
@@ -34,6 +38,9 @@ router.post("/", authorization, routeHandler(async (req, res) => {
 // DELETE participant by member and event
 router.delete("/", authorization, routeHandler(async (req, res) => {
   const { member, eventId } = req.query;
+  if (!isCurrentUser(req, member)) {
+    return sendForbidden(res);
+  }
   const deletedParticipant = await Participant.findOneAndDelete({ member, eventId });
   if (!deletedParticipant) {
     return res.status(404).json("Participant not found.");

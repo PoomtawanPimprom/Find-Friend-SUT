@@ -1,8 +1,11 @@
 const express = require("express");
 const Friend = require("../models/friend");
+const authorization = require("../middleware/authentication");
+const { isCurrentUser, sendForbidden, requireSelf } = require("../middleware/ownership");
 const { routeHandler, errorObject, errorDetail } = require("../utils/routeHandler");
 
 const router = express.Router();
+router.use(authorization);
 
 const FRIEND_FIELDS = 'name email image institute';
 
@@ -33,7 +36,7 @@ router.get("/:friendId", routeHandler(async (req, res) => {
 }, errorObject(500)));
 
 // GET GetUserId1 (ส่งคืนเฉพาะข้อมูลของ userId1)
-router.get("/imfor/:userId1", routeHandler(async (req, res) => {
+router.get("/imfor/:userId1", requireSelf("userId1"), routeHandler(async (req, res) => {
     const friend = await Friend.findOne({ userId1: req.params.userId1 })
         .populate('userId1')
         .exec();
@@ -44,7 +47,7 @@ router.get("/imfor/:userId1", routeHandler(async (req, res) => {
 }, errorDetail(500, 'Error fetching userId1')));
 
 // GET GetFriends with status == accepted (userId อาจเป็น userId1 หรือ userId2)
-router.get("/accepted/:userId", routeHandler(async (req, res) => {
+router.get("/accepted/:userId", requireSelf("userId"), routeHandler(async (req, res) => {
     const { userId } = req.params;
     const friends = await findFriendsWithUsers({
         $or: [
@@ -56,22 +59,25 @@ router.get("/accepted/:userId", routeHandler(async (req, res) => {
 }, errorDetail(500, 'Error fetching accepted friends')));
 
 // GET GetFriends with status == pending (เฉพาะคำขอที่ส่งถึง userId1)
-router.get("/pending/:userId1", routeHandler(async (req, res) => {
+router.get("/pending/:userId1", requireSelf("userId1"), routeHandler(async (req, res) => {
     const friends = await findFriendsWithUsers({ userId1: req.params.userId1, status: 'pending' });
     return sendFriendsOr404(res, friends, "No pending friends found");
 }, errorDetail(500, 'Error fetching pending friends')));
 
 // GET GetAllFriendsByUserId (ไม่สนสถานะ)
-router.get("/all/:userId1", routeHandler(async (req, res) => {
+router.get("/all/:userId1", requireSelf("userId1"), routeHandler(async (req, res) => {
     const friends = await Friend.find({ userId1: req.params.userId1 })
         .populate('userId2')
         .exec();
     return sendFriendsOr404(res, friends, "No friends found");
 }, errorDetail(500, 'Error fetching friends')));
 
-// PUT UpdateFriendStatus
+// PUT UpdateFriendStatus (เฉพาะผู้รับคำขอ คือ userId1)
 router.put("/updateFriendAccepted", routeHandler(async (req, res) => {
     const { userId1, userId2 } = req.body;
+    if (!isCurrentUser(req, userId1)) {
+        return sendForbidden(res);
+    }
     const updatedFriend = await Friend.findOneAndUpdate(
         { userId1, userId2 },
         { status: 'accepted' },
@@ -86,6 +92,9 @@ router.put("/updateFriendAccepted", routeHandler(async (req, res) => {
 // DELETE Friend by userId1 and userId2 (รองรับการสลับ userId1 และ userId2)
 router.delete("/deleteFriend/:userId1/:userId2", routeHandler(async (req, res) => {
     const { userId1, userId2 } = req.params;
+    if (!isCurrentUser(req, userId1) && !isCurrentUser(req, userId2)) {
+        return sendForbidden(res);
+    }
     const deletedFriend = await Friend.findOneAndDelete(Friend.betweenUsers(userId1, userId2)).exec();
     if (!deletedFriend) {
         return res.status(404).json({ message: "Friend not found" });

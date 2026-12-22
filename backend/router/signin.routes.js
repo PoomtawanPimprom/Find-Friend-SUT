@@ -19,7 +19,7 @@ const isPasswordCorrect = async (plaintext, hash) => {
 // Returns null when the user does not exist. A failed lookup is reported the same way.
 const findUser = async (username) => {
     try {
-        const { _id, userId, username: storedUsername, password } = await User.findOne({ username });
+        const { _id, userId, username: storedUsername, password } = await User.findOne({ username }).select('+password');
         return { _id, userId, username: storedUsername, password };
     } catch (error) {
         return null;
@@ -34,13 +34,14 @@ router.post('/', routeHandler(async (req, res) => {
         return res.status(404).json({ message: "ไม่พบข้อมูลผู้ใช้งาน" });
     }
 
-    const state = await isPasswordCorrect(password, user.password);
+    const { password: passwordHash, ...publicUser } = user;
+    const state = await isPasswordCorrect(password, passwordHash);
     if (!state) {
         return res.status(200).json({ state });
     }
 
-    const token = jwt.sign(user, jwtSecret, { expiresIn: jwtExpiresInSeconds });
-    return res.status(200).json({ result: user, token, state });
+    const token = jwt.sign(publicUser, jwtSecret, { expiresIn: jwtExpiresInSeconds });
+    return res.status(200).json({ result: publicUser, token, state });
 }, errorMessage(500)));
 
 module.exports = router;
