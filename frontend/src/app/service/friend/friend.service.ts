@@ -1,72 +1,49 @@
-import { Injectable, OnInit } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Friend } from '../../interfaces/friend.medel';
 import { userInterface } from '../../interfaces/user.model';
+import { ApiService } from '../api/api.service';
 
 @Injectable({
   providedIn: 'root'
 })
+export class FriendService {
 
-export class FriendService implements OnInit {
-  private apiURL = 'http://localhost:3000/friend'
-  private apiURL2 = 'http://localhost:3000/user'
-  private apiURL3 = 'http://localhost:3000/event';
-
-  private getAuthHeaders(): HttpHeaders {
-    const token = localStorage.getItem('token');
-    return new HttpHeaders({
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': 'application/json'
-    });
-  }
-  friends: Friend[] = [];
-  allFriends: Friend[] = [];
-
-  constructor(private http: HttpClient) {}
-
-  ngOnInit(): void {
-  }
+  constructor(private api: ApiService) { }
 
   // ดึงข้อมูลเพื่อนที่มีสถานะ accepted
   getAllFriendsAcceptedByUserId(userId: string): Observable<Friend[]> {
-    return this.http.get<Friend[]>(`${this.apiURL}/accepted/${userId}`, { headers: this.getAuthHeaders() });
+    return this.api.get<Friend[]>(`/friend/accepted/${userId}`);
   }
 
   // ดึงข้อมูลเพื่อนที่มีสถานะ pending
   getAllFriendPendingByUserId1(userId1: string): Observable<Friend[]> {
-    return this.http.get<Friend[]>(`${this.apiURL}/pending/${userId1}`, { headers: this.getAuthHeaders() });
+    return this.api.get<Friend[]>(`/friend/pending/${userId1}`);
   }
 
   getInfoUserId(userId: string): Observable<any> {
-    return this.http.get<any>(`${this.apiURL2}/friend/${userId}`, { headers: this.getAuthHeaders() });
+    return this.api.get<any>(`/user/friend/${userId}`);
   }
 
   getAllUser(): Observable<userInterface[]> {
-    return this.http.get<userInterface[]>(this.apiURL2, { headers: this.getAuthHeaders() });
+    return this.api.get<userInterface[]>('/user');
   }
 
-  getEventsByCreator(username: string): Observable<Event[]> {
-    return this.http.get<Event[]>(`${this.apiURL3}/creator/${username}`, { headers: this.getAuthHeaders() });
+  /** @deprecated Use EventService.getEventsByCreator. Only the unrouted components in pages/ still call this. */
+  getEventsByCreator(creatorId: string): Observable<Event[]> {
+    return this.api.get<Event[]>(`/event/creator/${creatorId}`);
   }
 
-  getEvents(): Observable<Event[]> {
-    return this.http.get<Event[]>(this.apiURL3, { headers: this.getAuthHeaders() });
-  }
-  
   updateFriendStatusAccepted(userId1: string, userId2: string): Observable<any> {
-    const requestBody = { userId1, userId2 };
-    return this.http.put(`${this.apiURL}/updateFriendAccepted`, requestBody, { headers: this.getAuthHeaders() });
+    return this.api.put('/friend/updateFriendAccepted', { userId1, userId2 });
   }
 
   addFriends(userId1: string, userId2: string): Observable<any> {
-    const requestBody = { userId1, userId2 };
-    console.log('Request Body:', requestBody); // ตรวจสอบข้อมูลที่ส่งไป
-    return this.http.post(`${this.apiURL2}/addFriend`, requestBody, { headers: this.getAuthHeaders() });
+    return this.api.post('/user/addFriend', { userId1, userId2 });
   }
 
   deleteFriend(userId1: string, userId2: string): Observable<any> {
-    // ส่ง userId1 และ userId2 ผ่าน URL path
-    return this.http.delete(`${this.apiURL}/deleteFriend/${userId1}/${userId2}`, { headers: this.getAuthHeaders() });
-  }  
+    return this.api.delete(`/friend/deleteFriend/${userId1}/${userId2}`);
+  }
+
 }
