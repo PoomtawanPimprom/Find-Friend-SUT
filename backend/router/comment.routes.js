@@ -2,6 +2,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const Comment = require('../models/comment');
 const authorization = require('../middleware/authentication');
+const { isCurrentUser, sendForbidden } = require('../middleware/ownership');
 const { routeHandler, errorObject, errorMessage } = require('../utils/routeHandler');
 
 const router = express.Router();
@@ -24,12 +25,12 @@ router.get('/:objectId_event', authorization, routeHandler(async (req, res) => {
 
 // POST createComment
 router.post('/', authorization, routeHandler(async (req, res) => {
-    const { comment, event_objectId, object_userId } = req.body;
+    const { comment, event_objectId } = req.body;
     const newComment = new Comment({
         comment,
         eventObjId: event_objectId,
         createdAt: Date.now(),
-        userId: new ObjectId(object_userId)
+        userId: req.user._id
     });
     await newComment.save();
     return res.status(201).json(newComment);
@@ -40,11 +41,11 @@ router.post('/', authorization, routeHandler(async (req, res) => {
 
 // POST createReplyComment
 router.post('/reply', authorization, routeHandler(async (req, res) => {
-    const { objParentComment, comment, object_userId } = req.body;
+    const { objParentComment, comment } = req.body;
     const newComment = await new Comment({
         comment,
         createdAt: Date.now(),
-        userId: new ObjectId(object_userId)
+        userId: req.user._id
     }).save();
     const parentComment = await Comment.findByIdAndUpdate(
         objParentComment,
@@ -54,11 +55,18 @@ router.post('/reply', authorization, routeHandler(async (req, res) => {
     return res.status(201).json({ newComment, parentComment });
 }, errorMessage(400)));
 
-// PUT updateCommentByCommentID
+// PUT updateCommentByCommentID (author only)
 router.put('/edit/:object_commentId', authorization, routeHandler(async (req, res) => {
     const _id = req.params.object_commentId;
     if (!ObjectId.isValid(_id)) {
         return res.status(400).send('Invalid ID');
+    }
+    const comment = await Comment.findById(_id);
+    if (!comment) {
+        return res.status(404).json({ message: 'Comment not found' });
+    }
+    if (!isCurrentUser(req, comment.userId)) {
+        return sendForbidden(res);
     }
     const updatedComment = await Comment.findByIdAndUpdate(
         _id,
@@ -68,12 +76,15 @@ router.put('/edit/:object_commentId', authorization, routeHandler(async (req, re
     return res.status(201).json(updatedComment);
 }, errorObject(400)));
 
-// DELETE commentById (also deletes its replies)
+// DELETE commentById (author only; also deletes its replies)
 router.delete('/:object_commentId', authorization, routeHandler(async (req, res) => {
     const _id = req.params.object_commentId;
     const comment = await Comment.findById(_id);
     if (!comment) {
         return res.status(404).json({ message: 'Comment not found' });
+    }
+    if (!isCurrentUser(req, comment.userId)) {
+        return sendForbidden(res);
     }
     await Comment.deleteMany({ _id: { $in: comment.replies } });
     await Comment.findByIdAndDelete(_id);

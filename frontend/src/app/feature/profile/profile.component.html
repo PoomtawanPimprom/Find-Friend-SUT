@@ -2,7 +2,7 @@
 <div class="background-profile d-flex justify-content-center align-items-center">
 
     <div class="bg-white container overflow-hidden shadow">
-        <div class="profile w-100 d-flex justify-content-center align-items-center">
+        <div *ngIf="user" class="profile w-100 d-flex justify-content-center align-items-center">
             <img 
                 [src]="user.image"
                 alt="profile" style="object-fit: cover;" />

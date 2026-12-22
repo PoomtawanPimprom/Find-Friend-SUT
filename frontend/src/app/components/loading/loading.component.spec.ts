@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { testingConfig } from '../../../testing/testing-config';
 import { LoadingComponent } from './loading.component';
 
 describe('LoadingComponent', () => {
@@ -7,9 +8,7 @@ describe('LoadingComponent', () => {
   let fixture: ComponentFixture<LoadingComponent>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      declarations: [LoadingComponent]
-    })
+    await TestBed.configureTestingModule(testingConfig)
     .compileComponents();
 
     fixture = TestBed.createComponent(LoadingComponent);

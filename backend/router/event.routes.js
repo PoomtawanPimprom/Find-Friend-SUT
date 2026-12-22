@@ -1,8 +1,8 @@
 const express = require("express");
-const mongoose = require("mongoose");
 const Event = require("../models/event");
 const User = require("../models/user");
 const authorization = require("../middleware/authentication");
+const { isCurrentUser, sendForbidden } = require("../middleware/ownership");
 const { routeHandler, errorObject } = require("../utils/routeHandler");
 const nextSequentialId = require("../utils/nextSequentialId");
 
@@ -28,7 +28,7 @@ router.get("/creator/:creatorId", authorization, routeHandler(async (req, res) =
 
 // POST create event
 router.post("/", authorization, routeHandler(async (req, res) => {
-  const { image, name, location, date_time, description, creator } = req.body;
+  const { image, name, location, date_time, description } = req.body;
   const newEvent = new Event({
     eventId: await nextSequentialId(Event, "eventId"),
     image,
@@ -36,7 +36,7 @@ router.post("/", authorization, routeHandler(async (req, res) => {
     location,
     date_time,
     description,
-    creator: new mongoose.Types.ObjectId(creator),
+    creator: req.user._id,
   });
   await newEvent.save();
   return res.status(201).json(newEvent);
@@ -45,9 +45,16 @@ router.post("/", authorization, routeHandler(async (req, res) => {
   return res.status(400).json({ error: err.message });
 }));
 
-// PUT update event by ObjectId (eventId itself is never changed)
+// PUT update event by ObjectId (creator only; eventId and creator are never changed)
 router.put("/:objectId", authorization, routeHandler(async (req, res) => {
-  const { eventId, ...updateData } = req.body;
+  const { eventId, creator, ...updateData } = req.body;
+  const event = await Event.findById(req.params.objectId);
+  if (!event) {
+    return res.status(404).json({ message: "Event not found" });
+  }
+  if (!isCurrentUser(req, event.creator)) {
+    return sendForbidden(res);
+  }
   const updatedEvent = await Event.findByIdAndUpdate(
     req.params.objectId,
     { $set: updateData },
@@ -59,12 +66,16 @@ router.put("/:objectId", authorization, routeHandler(async (req, res) => {
   return res.status(200).json(updatedEvent);
 }, errorObject(400)));
 
-// DELETE event by ObjectId
+// DELETE event by ObjectId (creator only)
 router.delete("/:objectId", authorization, routeHandler(async (req, res) => {
-  const deletedEvent = await Event.findByIdAndDelete(req.params.objectId);
-  if (!deletedEvent) {
+  const event = await Event.findById(req.params.objectId);
+  if (!event) {
     return res.status(404).json({ message: "Event not found" });
   }
+  if (!isCurrentUser(req, event.creator)) {
+    return sendForbidden(res);
+  }
+  await Event.findByIdAndDelete(req.params.objectId);
   return res.status(200).json("Delete complete!");
 }, errorObject(400)));
 

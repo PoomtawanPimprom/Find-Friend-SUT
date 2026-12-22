@@ -1,0 +1,173 @@
+// The models are stubbed, so these tests need no database: npm test
+process.env.KEY = 'test-secret';
+
+const { test, before, after, afterEach, mock } = require('node:test');
+const assert = require('node:assert/strict');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const mongoose = require('mongoose');
+const app = require('../app');
+const User = require('../models/user');
+const Friend = require('../models/friend');
+const Event = require('../models/event');
+const Comment = require('../models/comment');
+const Participant = require('../models/participant');
+
+const ME = String(new mongoose.Types.ObjectId());
+const OTHER = String(new mongoose.Types.ObjectId());
+const ITEM = String(new mongoose.Types.ObjectId());
+
+let server;
+let baseUrl;
+
+before(async () => {
+    server = app.listen(0);
+    await new Promise(resolve => server.once('listening', resolve));
+    baseUrl = `http://127.0.0.1:${server.address().port}`;
+});
+after(() => server.close());
+afterEach(() => mock.restoreAll());
+
+const call = async (method, path, { body, userId = ME } = {}) => {
+    const headers = { 'Content-Type': 'application/json' };
+    if (userId) headers.Authorization = `Bearer ${jwt.sign({ _id: userId }, process.env.KEY)}`;
+    const response = await fetch(baseUrl + path, { method, headers, body: body && JSON.stringify(body) });
+    const text = await response.text();
+    return { status: response.status, body: text && JSON.parse(text) };
+};
+
+/** Stands in for a mongoose query: chainable, and resolves to `result`. */
+const query = (result) => {
+    const chain = { populate: () => chain, select: () => chain, sort: () => chain, exec: async () => result };
+    chain.then = (...args) => Promise.resolve(result).then(...args);
+    return chain;
+};
+const stub = (model, method, result) => mock.method(model, method, () => query(result));
+
+const PROTECTED_ROUTES = [
+    ['GET', '/user'], ['GET', `/user/userData/${ME}`], ['GET', `/user/friend/${ME}`],
+    ['PUT', `/user/${ME}`], ['POST', '/user/addFriend'],
+    ['GET', `/friend/${ITEM}`], ['GET', `/friend/imfor/${ME}`], ['GET', `/friend/accepted/${ME}`],
+    ['GET', `/friend/pending/${ME}`], ['GET', `/friend/all/${ME}`],
+    ['PUT', '/friend/updateFriendAccepted'], ['DELETE', `/friend/deleteFriend/${ME}/${OTHER}`],
+    ['PUT', `/event/${ITEM}`], ['DELETE', `/event/${ITEM}`],
+    ['PUT', `/comment/edit/${ITEM}`], ['DELETE', `/comment/${ITEM}`],
+];
+for (const [method, path] of PROTECTED_ROUTES) {
+    test(`${method} ${path.replace(/[0-9a-f]{24}/g, ':id')} needs a token`, async () => {
+        assert.equal((await call(method, path, { userId: null })).status, 401);
+    });
+}
+
+const FORBIDDEN_FOR_OTHERS = [
+    ['PUT', `/user/${OTHER}`, { user: { name: 'x' } }],
+    ['POST', '/user/addFriend', { userId1: ME, userId2: OTHER }],
+    ['GET', `/friend/imfor/${OTHER}`], ['GET', `/friend/accepted/${OTHER}`],
+    ['GET', `/friend/pending/${OTHER}`], ['GET', `/friend/all/${OTHER}`],
+    ['PUT', '/friend/updateFriendAccepted', { userId1: OTHER, userId2: ME }],
+    ['DELETE', `/friend/deleteFriend/${OTHER}/${ITEM}`],
+    ['POST', '/participant', { member: OTHER, eventId: ITEM }],
+    ['DELETE', `/participant?member=${OTHER}&eventId=${ITEM}`],
+    ['DELETE', `/participant?member[$ne]=${ITEM}&eventId=${ITEM}`],
+];
+for (const [method, path, body] of FORBIDDEN_FOR_OTHERS) {
+    test(`${method} ${path.replace(/[0-9a-f]{24}/g, ':id')} rejects acting as another user`, async () => {
+        assert.equal((await call(method, path, { body })).status, 403);
+    });
+}
+
+for (const [name, model, path, ownerField, updateOk] of [
+    ['event', Event, `/event/${ITEM}`, 'creator', 200],
+    ['comment', Comment, `/comment/${ITEM}`, 'userId', 201],
+]) {
+    const editPath = name === 'comment' ? `/comment/edit/${ITEM}` : path;
+
+    test(`${name}: only its owner can edit or delete it`, async () => {
+        stub(model, 'findById', { [ownerField]: OTHER, replies: [] });
+        const update = stub(model, 'findByIdAndUpdate', {});
+        const remove = stub(model, 'findByIdAndDelete', {});
+        const removeReplies = stub(model, 'deleteMany', {});
+        assert.equal((await call('PUT', editPath, { body: { comment: 'x' } })).status, 403);
+        assert.equal((await call('DELETE', path)).status, 403);
+        for (const method of [update, remove, removeReplies]) assert.equal(method.mock.callCount(), 0);
+    });
+
+    test(`${name}: the owner can edit and delete it`, async () => {
+        stub(model, 'findById', { [ownerField]: new mongoose.Types.ObjectId(ME), replies: [] });
+        const update = stub(model, 'findByIdAndUpdate', { ok: true });
+        const remove = stub(model, 'findByIdAndDelete', {});
+        stub(model, 'deleteMany', {});
+        assert.equal((await call('PUT', editPath, { body: { comment: 'x', creator: OTHER } })).status, updateOk);
+        assert.equal((await call('DELETE', path)).status, 200);
+        assert.equal(remove.mock.callCount(), 1);
+        const change = update.mock.calls[0].arguments[1];
+        assert.equal((change.$set ?? change).creator, undefined);
+    });
+
+    test(`${name}: answers 404 when it does not exist`, async () => {
+        stub(model, 'findById', null);
+        assert.equal((await call('PUT', editPath, { body: {} })).status, 404);
+        assert.equal((await call('DELETE', path)).status, 404);
+    });
+}
+
+test('new events and comments belong to the token user, whatever the body says', async () => {
+    stub(Event, 'findOne', null);
+    mock.method(Event.prototype, 'save', async () => {});
+    mock.method(Comment.prototype, 'save', async function () { return this; });
+    stub(Comment, 'findByIdAndUpdate', {});
+
+    const event = await call('POST', '/event', { body: { name: 'x', creator: OTHER } });
+    assert.deepEqual([event.status, event.body.creator], [201, ME]);
+    const comment = await call('POST', '/comment', { body: { comment: 'x', object_userId: OTHER } });
+    assert.deepEqual([comment.status, comment.body.userId], [201, ME]);
+    const reply = await call('POST', '/comment/reply', { body: { comment: 'x', object_userId: OTHER } });
+    assert.deepEqual([reply.status, reply.body.newComment.userId], [201, ME]);
+});
+
+test('users can still manage their own profile, friends and participation', async () => {
+    stub(User, 'findByIdAndUpdate', { name: 'x' });
+    stub(User, 'findById', { _id: ME });
+    stub(Friend, 'findOne', null);
+    stub(Friend, 'find', [{}]);
+    stub(Friend, 'findOneAndUpdate', {});
+    stub(Friend, 'findOneAndDelete', {});
+    stub(Participant, 'findOne', null);
+    stub(Participant, 'findOneAndDelete', {});
+    mock.method(Friend.prototype, 'save', async () => {});
+    mock.method(Participant.prototype, 'save', async () => {});
+
+    const requests = [
+        [201, 'PUT', `/user/${ME}`, { user: { name: 'x' } }],
+        [201, 'POST', '/user/addFriend', { userId1: OTHER, userId2: ME }],
+        [200, 'GET', `/friend/accepted/${ME}`],
+        [200, 'GET', `/friend/pending/${ME}`],
+        [200, 'PUT', '/friend/updateFriendAccepted', { userId1: ME, userId2: OTHER }],
+        [200, 'DELETE', `/friend/deleteFriend/${ME}/${OTHER}`],
+        [200, 'DELETE', `/friend/deleteFriend/${OTHER}/${ME}`],
+        [201, 'POST', '/participant', { member: ME, eventId: ITEM, status: 'x' }],
+        [200, 'DELETE', `/participant?member=${ME}&eventId=${ITEM}`],
+    ];
+    for (const [status, method, path, body] of requests) {
+        assert.equal((await call(method, path, { body })).status, status, `${method} ${path}`);
+    }
+});
+
+test('queries leave the password hash out by default', () => {
+    assert.equal(User.schema.path('password').options.select, false);
+});
+
+test('signing in returns neither the hash nor a token containing it', async () => {
+    const password = await bcrypt.hash('secret', 4);
+    stub(User, 'findOne', { _id: ME, userId: 1, username: 'me', password });
+
+    const { status, body } = await call('POST', '/signin', { body: { username: 'me', password: 'secret' }, userId: null });
+    assert.equal(status, 200);
+    assert.equal(body.state, true);
+    assert.deepEqual(body.result, { _id: ME, userId: 1, username: 'me' });
+    const { _id, password: hashInToken } = jwt.verify(body.token, process.env.KEY);
+    assert.deepEqual([_id, hashInToken], [ME, undefined]);
+
+    const wrong = await call('POST', '/signin', { body: { username: 'me', password: 'nope' }, userId: null });
+    assert.deepEqual(wrong.body, { state: false });
+});

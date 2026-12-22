@@ -12,7 +12,8 @@ const userSchema = new mongoose.Schema(
       unique: true,
       required: true,
     },
-    password: String,
+    // bcrypt hash: never returned by queries unless asked for with select("+password")
+    password: { type: String, select: false },
     email: {
       type: String,
       unique: true,

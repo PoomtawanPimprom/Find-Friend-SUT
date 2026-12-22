@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { testingConfig } from '../../../testing/testing-config';
 import { NavbarComponent } from './navbar.component';
 
 describe('NavbarComponent', () => {
@@ -7,9 +8,7 @@ describe('NavbarComponent', () => {
   let fixture: ComponentFixture<NavbarComponent>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      declarations: [NavbarComponent]
-    })
+    await TestBed.configureTestingModule(testingConfig)
     .compileComponents();
 
     fixture = TestBed.createComponent(NavbarComponent);
