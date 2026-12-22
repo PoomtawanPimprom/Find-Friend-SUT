@@ -1,5 +1,10 @@
 const jwt = require('jsonwebtoken');
-require('dotenv').config();
+const { jwtSecret } = require('../config');
+
+const sendUnauthorized = (res) => res.status(401).json({
+    status: 401,
+    message: "Unauthorized"
+});
 
 const authorization = (req, res, next) => {
     // ดึง Token จาก Header และแยก Bearer ออก
@@ -7,22 +12,15 @@ const authorization = (req, res, next) => {
     const token = authHeader && authHeader.split(' ')[1]; // ใช้ Bearer <token>
 
     if (token === undefined) {
-        return res.status(401).json({
-            status: 401,
-            message: "Unauthorized"
-        });
+        return sendUnauthorized(res);
     }
 
-    jwt.verify(token, process.env.KEY, (err, decode) => {
+    jwt.verify(token, jwtSecret, (err, decoded) => {
         if (err) {
-            return res.status(401).json({
-                status: 401,
-                message: "Unauthorized"
-            });
-        } else {
-            req.user = decode;
-            next();
+            return sendUnauthorized(res);
         }
+        req.user = decoded;
+        next();
     });
 };
 
