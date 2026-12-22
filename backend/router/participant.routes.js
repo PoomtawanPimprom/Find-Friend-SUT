@@ -1,5 +1,6 @@
 const express = require("express");
 const Participant = require("../models/participant");
+const User = require("../models/user");
 const authorization = require("../middleware/authentication");
 const { isCurrentUser, sendForbidden } = require("../middleware/ownership");
 const { routeHandler, errorObject } = require("../utils/routeHandler");
@@ -11,7 +12,7 @@ const router = express.Router();
 router.get("/", authorization, routeHandler(async (req, res) => {
   const { member, eventId } = req.query;
   const participant = await Participant.findOne({ member, eventId })
-    .populate("member")
+    .populate("member", User.PRIVATE_FIELDS)
     .populate("eventId");
   if (!participant) {
     return res.status(404).json("Participant not found.");

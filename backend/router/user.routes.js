@@ -10,9 +10,17 @@ const router = express.Router();
 router.use(authorization);
 const { ObjectId } = mongoose.Types;
 
+// Users see all of their own profile, but not each other's email address
+const findProfile = (req, id) =>
+    User.findById(id).select(isCurrentUser(req, id) ? '' : User.PRIVATE_FIELDS).exec();
+
+// The same ObjectId can be written in several ways, e.g. in upper case
+const isSameId = (a, b) =>
+    ObjectId.isValid(String(a)) && new ObjectId(String(a)).equals(String(b));
+
 // GET all users
 router.get('/', routeHandler(async (req, res) => {
-    const users = await User.find();
+    const users = await User.find().select(User.PRIVATE_FIELDS);
     return res.json(users);
 }, errorObject(500)));
 
@@ -22,7 +30,7 @@ router.get("/userData/:id", routeHandler(async (req, res) => {
     if (!ObjectId.isValid(_id)) {
         return res.status(400).json({ message: "Invalid ID format" });
     }
-    const user = await User.findById(_id).exec();
+    const user = await findProfile(req, _id);
     if (!user) {
         return res.status(404).json({ message: "User not found" });
     }
@@ -71,7 +79,7 @@ router.post('/addFriend', routeHandler(async (req, res) => {
     }
 
     // ตรวจสอบว่า userId1 และ userId2 เป็นผู้ใช้คนเดียวกันหรือไม่
-    if (userId1 === userId2) {
+    if (isSameId(userId1, req.user._id)) {
         return res.status(400).json({ message: 'Cannot add yourself as a friend' });
     }
 
@@ -101,7 +109,7 @@ router.post('/addFriend', routeHandler(async (req, res) => {
 
 // ดึง User By ObjectId
 router.get('/friend/:id', routeHandler(async (req, res) => {
-    const user = await User.findById(req.params.id).exec();
+    const user = await findProfile(req, req.params.id);
     if (!user) {
         return res.status(404).json({ message: 'User not found' });
     }
