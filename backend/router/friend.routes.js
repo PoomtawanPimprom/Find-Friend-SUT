@@ -1,5 +1,6 @@
 const express = require("express");
 const Friend = require("../models/friend");
+const User = require("../models/user");
 const authorization = require("../middleware/authentication");
 const { isCurrentUser, sendForbidden, requireSelf } = require("../middleware/ownership");
 const { routeHandler, errorObject, errorDetail } = require("../utils/routeHandler");
@@ -7,7 +8,7 @@ const { routeHandler, errorObject, errorDetail } = require("../utils/routeHandle
 const router = express.Router();
 router.use(authorization);
 
-const FRIEND_FIELDS = 'name email image institute';
+const FRIEND_FIELDS = 'name image institute';
 
 // ดึงรายการเพื่อนพร้อมข้อมูลย่อของผู้ใช้ทั้งสองฝั่ง
 const findFriendsWithUsers = (filter) => Friend.find(filter)
@@ -26,8 +27,8 @@ const sendFriendsOr404 = (res, friends, notFoundMessage) => {
 // GET GetFriendByFriendId
 router.get("/:friendId", routeHandler(async (req, res) => {
     const friend = await Friend.findOne({ friendId: req.params.friendId })
-        .populate('userId1')
-        .populate('userId2')
+        .populate('userId1', User.PRIVATE_FIELDS)
+        .populate('userId2', User.PRIVATE_FIELDS)
         .exec();
     if (!friend) {
         return res.status(404).json({ message: "Friend not found" });
@@ -67,7 +68,7 @@ router.get("/pending/:userId1", requireSelf("userId1"), routeHandler(async (req,
 // GET GetAllFriendsByUserId (ไม่สนสถานะ)
 router.get("/all/:userId1", requireSelf("userId1"), routeHandler(async (req, res) => {
     const friends = await Friend.find({ userId1: req.params.userId1 })
-        .populate('userId2')
+        .populate('userId2', User.PRIVATE_FIELDS)
         .exec();
     return sendFriendsOr404(res, friends, "No friends found");
 }, errorDetail(500, 'Error fetching friends')));

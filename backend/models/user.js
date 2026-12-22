@@ -30,4 +30,8 @@ const userSchema = new mongoose.Schema(
   },
   { collection: "user" }
 );
+
+// Fields to leave out when users look at each other
+userSchema.statics.PRIVATE_FIELDS = "-email";
+
 module.exports = mongoose.model("User", userSchema);

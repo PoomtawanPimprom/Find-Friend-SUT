@@ -171,3 +171,44 @@ test('signing in returns neither the hash nor a token containing it', async () =
     const wrong = await call('POST', '/signin', { body: { username: 'me', password: 'nope' }, userId: null });
     assert.deepEqual(wrong.body, { state: false });
 });
+
+test('query operators in a request are not run', async () => {
+    const lookup = mock.method(User.collection, 'findOne', async () => ({ _id: ME, username: 'me', password: 'x' }));
+    const signin = await call('POST', '/signin', { body: { username: { $ne: '' }, password: 'x' }, userId: null });
+    assert.equal(signin.status, 404);
+    assert.equal(lookup.mock.callCount(), 0);
+
+    const participants = mock.method(Participant.collection, 'findOne', async () => null);
+    assert.equal((await call('GET', `/participant?member[$ne]=${ME}&eventId=${ITEM}`)).status, 500);
+    assert.equal(participants.mock.callCount(), 0);
+});
+
+test('deleting a comment still deletes its replies', async () => {
+    const reply = new mongoose.Types.ObjectId();
+    stub(Comment, 'findById', { userId: ME, replies: [reply] });
+    stub(Comment, 'findByIdAndDelete', {});
+    const removeReplies = mock.method(Comment.collection, 'deleteMany', async () => ({ deletedCount: 1 }));
+    assert.equal((await call('DELETE', `/comment/${ITEM}`)).status, 200);
+    assert.deepEqual(removeReplies.mock.calls[0].arguments[0]._id.$in, [reply]);
+});
+
+test('only users themselves see their email address', async () => {
+    const lookup = mock.method(User.collection, 'findOne', async () => ({ _id: new mongoose.Types.ObjectId(ME) }));
+    const hidesEmail = () => lookup.mock.calls.at(-1).arguments[1].projection.email === 0;
+    for (const path of ['/user/userData/', '/user/friend/']) {
+        assert.equal((await call('GET', path + ME)).status, 200);
+        assert.equal(hidesEmail(), false, `own ${path}`);
+        assert.equal((await call('GET', path + OTHER)).status, 200);
+        assert.equal(hidesEmail(), true, `other ${path}`);
+    }
+});
+
+test('users cannot befriend themselves, however the id is written', async () => {
+    stub(User, 'findById', { _id: ME });
+    stub(Friend, 'findOne', null);
+    const save = mock.method(Friend.prototype, 'save', async () => {});
+    for (const userId1 of [ME, ME.toUpperCase(), [ME]]) {
+        assert.equal((await call('POST', '/user/addFriend', { body: { userId1, userId2: ME } })).status, 400);
+    }
+    assert.equal(save.mock.callCount(), 0);
+});

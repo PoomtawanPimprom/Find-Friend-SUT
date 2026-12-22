@@ -1,7 +1,12 @@
 const express = require('express');
 const cors = require('cors');
+const mongoose = require('mongoose');
 const morgan = require('morgan');
 const { corsOrigin, bodyLimit } = require('./config');
+
+// Values from a request cannot act as query operators, such as { "$ne": "" }.
+// Filters of our own that need an operator are wrapped in mongoose.trusted().
+mongoose.set('sanitizeFilter', true);
 
 const app = express();
 
