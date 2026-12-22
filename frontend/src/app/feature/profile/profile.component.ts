@@ -1,123 +1,84 @@
-import { Component, inject } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { userInterface } from '../../interfaces/user.model';
-import { HttpClient } from '@angular/common/http';
-import { ActivatedRoute } from '@angular/router';
-import { handleFileChange } from '../../customs/imageUtils';
-import { ProfileService } from '../../service/profile/profile.service';
 import { CustomValidators } from '../../customs/customValidators';
+import { PROFILE_FORBIDDEN_WORDS } from '../../customs/forbiddenWords';
+import { handleFileChange } from '../../customs/imageUtils';
+import { userInterface } from '../../interfaces/user.model';
+import { ProfileService } from '../../service/profile/profile.service';
+import { SessionService } from '../../service/session/session.service';
 
 @Component({
   selector: 'app-profile',
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.css'
 })
-export class ProfileComponent {
-  private route = inject(ActivatedRoute);
-  id!: string;
+export class ProfileComponent implements OnInit {
+  private currentUserId: string = this.session.userObjectId || '';
   user!: userInterface;
   profileForm: FormGroup;
-  imageBase64!: string;
-  selectUserId!: string;
-
   isDisabled: boolean = true;
   showDropImage: boolean = false;
-  obj_id!: string;
-  isNavbar: boolean = true;
 
-  constructor(private http: HttpClient, private fb: FormBuilder, private eventService: ProfileService) {
+  constructor(
+    private fb: FormBuilder,
+    private profileService: ProfileService,
+    private session: SessionService,
+  ) {
     this.profileForm = this.fb.group({
-      username: [{ value: '', disabled: true }],
-      name: [{ value: '', disabled: true }, [Validators.required, CustomValidators.forbiddenWords(['กู', 'มึง', 'สัส', 'ควย', 'ไอ้', 'เลว', 'cpe', 'C PE']), CustomValidators.maxLength(10)]],
-      email: [{ value: '', disabled: true }, [Validators.required, Validators.email]],
-      institute: [{ value: '', disabled: true }],
-      major: [{ value: '', disabled: true }, [Validators.required]],
-      age: [{ value: '', disabled: true }, [ Validators.min(3), Validators.max(100), Validators.pattern('^\\d+$')]],
-      interest: [{ value: '', disabled: true }, [CustomValidators.forbiddenWords(['กู', 'มึง', 'สัส', 'ควย', 'ไอ้', 'เลว', 'cpe', 'C PE'])] ], 
-      facebook: [{ value: '', disabled: true }],
-      instagram: [{ value: '', disabled: true }],
-      tiktok: [{ value: '', disabled: true }],
-      image: [{ value: '', disabled: true }],
+      username: [''],
+      name: ['', [Validators.required, CustomValidators.forbiddenWords(PROFILE_FORBIDDEN_WORDS), CustomValidators.maxLength(10)]],
+      email: ['', [Validators.required, Validators.email]],
+      institute: [''],
+      major: ['', [Validators.required]],
+      age: ['', [Validators.min(3), Validators.max(100), Validators.pattern('^\\d+$')]],
+      interest: ['', [CustomValidators.forbiddenWords(PROFILE_FORBIDDEN_WORDS)]],
+      facebook: [''],
+      instagram: [''],
+      tiktok: [''],
+      image: [''],
     });
-   }
+    this.profileForm.disable(); // Read-only until "edit" is clicked
+  }
 
-  ngOnInit(){
-    this.obj_id = localStorage.getItem('_id') || '';
+  ngOnInit(): void {
     this.fetchUserData();
-
-  }
-
-  get email() {
-    return this.profileForm.get('email');
-  }
-  get interest() {
-    return this.profileForm.get('interest');
-  }
-  get major() {
-    return this.profileForm.get('major');
   }
 
   get name() {
     return this.profileForm.get('name');
   }
 
+  get email() {
+    return this.profileForm.get('email');
+  }
+
+  get major() {
+    return this.profileForm.get('major');
+  }
+
   get age() {
     return this.profileForm.get('age');
   }
 
-  fetchUserData() {
-    this.eventService.getUserByObjectId(this.obj_id)
-      .subscribe(result => {
-        this.user = result;
-        console.log(result);
-        this.profileForm.patchValue({
-          username: this.user.username,
-          name: this.user.name,
-          email: this.user.email,
-          institute: this.user.institute,
-          major: this.user.major,
-          age: this.user.age,
-          interest: this.user.interest,
-          facebook: this.user.facebook,
-          instagram: this.user.instagram,
-          tiktok: this.user.tiktok,
-          image: this.user.image
-        });
-      }
-    )
+  get interest() {
+    return this.profileForm.get('interest');
   }
 
-  updateUser(_id: string) {
-    if (this.isDisabled === true) {
-    } else {
-      const user = { 
-        user:this.profileForm.value 
-      }
-      this.eventService.updateUserByObjectId(_id, user)
-        .subscribe(result => {
-          this.fetchUserData();
-        })
-        this.toggleFields();
-        this.profileForm.reset();
-        this.showDropImage = false;
-    }
-  }
+  onClickUpdateUser(_id: string): void {
+    if (this.isDisabled) return;
 
-  async onClickUpdateUser(_id:string) {
-    // console.log("_id",_id)
-    this.updateUser(_id);
+    this.profileService.updateUserByObjectId(_id, { user: this.profileForm.value })
+      .subscribe(() => this.fetchUserData());
+    this.toggleFields();
+    this.profileForm.reset();
+    this.showDropImage = false;
   }
 
   onFileChange(event: any): void {
-    handleFileChange(event, (base64: string) => {
-      this.imageBase64 = base64;
-      this.profileForm.patchValue({
-        image: this.imageBase64
-      });
-    });
-  }  
+    handleFileChange(event, (image: string) => this.profileForm.patchValue({ image }));
+  }
 
-  toggleFields() {
+  toggleFields(): void {
     this.showDropImage = !this.showDropImage;
     if (this.isDisabled) {
       this.profileForm.enable();
@@ -125,5 +86,24 @@ export class ProfileComponent {
       this.profileForm.disable();
     }
     this.isDisabled = !this.isDisabled;
+  }
+
+  private fetchUserData(): void {
+    this.profileService.getUserByObjectId(this.currentUserId).subscribe(user => {
+      this.user = user;
+      this.profileForm.patchValue({
+        username: user.username,
+        name: user.name,
+        email: user.email,
+        institute: user.institute,
+        major: user.major,
+        age: user.age,
+        interest: user.interest,
+        facebook: user.facebook,
+        instagram: user.instagram,
+        tiktok: user.tiktok,
+        image: user.image
+      });
+    });
   }
 }

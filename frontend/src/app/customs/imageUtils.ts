@@ -33,8 +33,6 @@ export function handleFileChange(event: any, imageBase64Callback: (base64: strin
                 ctx.drawImage(img, 0, 0, width, height);
 
                 const imageBase64 = canvas.toDataURL('image/jpeg', 0.7);
-                console.log('Base64 Image:', imageBase64);
-
                 imageBase64Callback(imageBase64);
             };
             img.src = e.target.result;

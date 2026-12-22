@@ -8,74 +8,11 @@
 <div class="d-flex flex-column text-sidebar" id="sidebar">
     <h6 class="mb-3" style="color: #f8f9fa; font-size: 1.3rem;">เลือกสำนักวิชา</h6>
     <ul class="nav flex-column">
-        <li class="nav-item">
-            <a class="nav-link text-light" 
-                [ngClass]="{'active': isActiveMenu('เพื่อนทั้งหมด')}" 
-                (click)="onFilterInstitute('เพื่อนทั้งหมด')">
-                <i class="bi bi-grid"></i> เพื่อนทั้งหมด
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link text-light" 
-                [ngClass]="{'active': isActiveMenu('สำนักวิชาวิทยาศาสตร์')}" 
-                (click)="onFilterInstitute('สำนักวิชาวิทยาศาสตร์')">
-                <i class="bi bi-thermometer"></i> สำนักวิชาวิทยาศาสตร์
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link text-light" 
-                [ngClass]="{'active': isActiveMenu('สำนักวิชาเทคโนโลยีสังคม')}" 
-                (click)="onFilterInstitute('สำนักวิชาเทคโนโลยีสังคม')">
-                <i class="bi bi-people"></i> สำนักวิชาเทคโนโลยีสังคม
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link text-light" 
-                [ngClass]="{'active': isActiveMenu('สำนักวิชาเทคโนโลยีการเกษตร')}" 
-                (click)="onFilterInstitute('สำนักวิชาเทคโนโลยีการเกษตร')">
-                <i class="bi bi-tree"></i> สำนักวิชาเทคโนโลยีการเกษตร
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link text-light" 
-                [ngClass]="{'active': isActiveMenu('สำนักวิชาวิศวกรรมศาสตร์')}" 
-                (click)="onFilterInstitute('สำนักวิชาวิศวกรรมศาสตร์')">
-                <i class="bi bi-gear"></i> สำนักวิชาวิศวกรรมศาสตร์
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link text-light" 
-                [ngClass]="{'active': isActiveMenu('สำนักวิชาแพทยศาสตร์')}" 
-                (click)="onFilterInstitute('สำนักวิชาแพทยศาสตร์')">
-                <i class="bi bi-heart-pulse"></i> สำนักวิชาแพทยศาสตร์
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link text-light" 
-                [ngClass]="{'active': isActiveMenu('สำนักวิชาพยาบาลศาสตร์')}" 
-                (click)="onFilterInstitute('สำนักวิชาพยาบาลศาสตร์')">
-                <i class="bi bi-hospital"></i> สำนักวิชาพยาบาลศาสตร์
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link text-light" 
-                [ngClass]="{'active': isActiveMenu('สำนักวิชาทันตแพทยศาสตร์')}" 
-                (click)="onFilterInstitute('สำนักวิชาทันตแพทยศาสตร์')">
-                <i class="bi bi-journal-medical"></i> สำนักวิชาทันตแพทยศาสตร์
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link text-light" 
-                [ngClass]="{'active': isActiveMenu('สำนักวิชาสาธารณสุขศาสตร์')}" 
-                (click)="onFilterInstitute('สำนักวิชาสาธารณสุขศาสตร์')">
-                <i class="bi bi-shield-plus"></i> สำนักวิชาสาธารณสุขศาสตร์
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link text-light" 
-                [ngClass]="{'active': isActiveMenu('สำนักวิชาศาสตร์และศิลป์ดิจิทัล')}" 
-                (click)="onFilterInstitute('สำนักวิชาศาสตร์และศิลป์ดิจิทัล')">
-                <i class="bi bi-laptop"></i> สำนักวิชาศาสตร์และศิลป์ดิจิทัล
+        <li class="nav-item" *ngFor="let item of menu">
+            <a class="nav-link text-light"
+                [ngClass]="{'active': item.name === selectedMenu}"
+                (click)="onFilterInstitute(item.name)">
+                <i class="bi {{ item.icon }}"></i> {{ item.name }}
             </a>
         </li>
     </ul>

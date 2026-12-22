@@ -1,4 +1,5 @@
 import { Component, EventEmitter, Output } from '@angular/core';
+import { ALL_INSTITUTES, INSTITUTE_MENU } from '../../shared/institutes';
 
 @Component({
   selector: 'app-sidebar',
@@ -7,20 +8,13 @@ import { Component, EventEmitter, Output } from '@angular/core';
 })
 export class SidebarComponent {
 
-  selectedMenu: string = 'เพื่อนทั้งหมด';
+  readonly menu = INSTITUTE_MENU;
+  selectedMenu: string = ALL_INSTITUTES;
 
   @Output() filterInstitute = new EventEmitter<string>();
 
-  // SidebarComponent
-onFilterInstitute(institute: string): void {
-  this.selectedMenu = institute; // เก็บเมนูที่ถูกเลือก
-  this.filterInstitute.emit(institute); // ส่งค่า institute เป็น string
-  console.log(`Emitting institute: ${institute}`);
-}
-
-  
-
-  isActiveMenu(institute: string): boolean {
-    return this.selectedMenu === institute;
+  onFilterInstitute(institute: string): void {
+    this.selectedMenu = institute;
+    this.filterInstitute.emit(institute);
   }
 }

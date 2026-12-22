@@ -1,17 +1,17 @@
 <div class="card" style="box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);">
     <div style="margin: 16px;">
-        <form [formGroup]="inputCommentFormGroup">
+        <form [formGroup]="newCommentForm">
             <textarea id="description" class="form-control" style="padding: 10px;" rows="2"
                 formControlName="inputComment"></textarea>
 
 
         </form>
         <!-- validate -->
-        <div *ngIf="inputCommentFormGroup.get('inputComment')?.touched && inputCommentFormGroup.get('inputComment')?.errors?.['required']"
+        <div *ngIf="newCommentForm.get('inputComment')?.touched && newCommentForm.get('inputComment')?.errors?.['required']"
             class="text-danger" style="margin-top: 5px;">
             กรุณาระบุความคิดเห็น
         </div>
-        <div *ngIf="inputCommentFormGroup.get('inputComment')?.hasError('forbiddenWords')" class="text-danger">
+        <div *ngIf="newCommentForm.get('inputComment')?.hasError('forbiddenWords')" class="text-danger">
             โปรดแสดงความคิดเห็นอย่างสุภาพ
         </div>
 
@@ -20,19 +20,19 @@
                 data-toggle="collapse" data-target="#commentExample" aria-expanded="false"
                 aria-controls="commentExample"
                 
-                (click)="onClickToggleShowComment()">
+                (click)="togglePreview()">
                 <div style="margin-right: 4px;">ตัวอย่าง</div>
                 <div style="display: flex; justify-content: center; text-align: center; ">
-                    <i class="bi bi-caret-down" *ngIf="!dropdownshowstate"></i>
-                    <i class="bi bi-caret-up" *ngIf="dropdownshowstate"></i>
+                    <i class="bi bi-caret-down" *ngIf="!isPreviewVisible"></i>
+                    <i class="bi bi-caret-up" *ngIf="isPreviewVisible"></i>
                 </div>
             </button>
             <button class="btn btn-mean" 
-            [disabled]="inputCommentFormGroup.invalid"
-            (click)="onClickCreateCommet()">โพสต์ความคิดเห็น</button>
+            [disabled]="newCommentForm.invalid"
+            (click)="createComment()">โพสต์ความคิดเห็น</button>
         </div>
         <div class="collapse" id="commentExample">
-            <component-show-comment [comment]="inputCommentFormGroup.get('inputComment')?.value" />
+            <component-show-comment [comment]="newCommentForm.get('inputComment')?.value" />
         </div>
         <div>
             <div>
@@ -54,7 +54,7 @@
                                     <button *ngIf="isCurrentUser(comment.userId._id)"
                                         style="background-color: white; border: 0px; border-radius: 100%; border: none;"
                                         type="button" data-toggle="dropdown" aria-expanded="false"
-                                        (click)="onClikeSelectComment(comment._id)">
+                                        (click)="selectCommentToEdit(comment._id)">
                                         <i class="bi bi-three-dots"></i>
                                     </button>
                                     <div class="dropdown-menu  dropdown-menu-right"
@@ -62,10 +62,10 @@
                                         <button class="dropdown-item text-primary btn-sm" data-toggle="modal"
                                             data-target="#staticBackdrop"
                                             style="padding-left: 10px; padding-right: 10px;"
-                                            (click)="onClikeSelectUpdateComment(comment.comment)">แก้ไข</button>
+                                            (click)="fillEditForm(comment.comment)">แก้ไข</button>
                                         <button class="dropdown-item text-danger btn-sm" data-toggle="modal"
                                             data-target="#deleteModal" style="padding-left: 10px; padding-right: 10px;"
-                                            (click)="onClickSelectDeleteComment(comment._id)">
+                                            (click)="selectCommentToDelete(comment._id)">
                                             ลบ</button>
                                     </div>
                                 </div>
@@ -80,15 +80,15 @@
                             <!-- reply -->
                             <div class="Part-reply-comment">
                                 <div class="Part-reply-comment-input">
-                                    <form [formGroup]="replyCommentFormGroup">
+                                    <form [formGroup]="replyForm">
                                         <input type="text" class="reply-input" placeholder="ตอบกลับ..."
                                             formControlName="replyComment">
                                     </form>
                                 </div>
                                 <div class="Part-reply-comment-button">
                                     <button class="btn btn-primary reply-button"
-                                        [disabled]="replyCommentFormGroup.invalid"
-                                        (click)="onClickCreateReplyComment(comment._id)">ตอบกลับ</button>
+                                        [disabled]="replyForm.invalid"
+                                        (click)="createReply(comment._id)">ตอบกลับ</button>
                                 </div>
                             </div>
                         </div>
@@ -113,7 +113,7 @@
                                                 <button *ngIf="isCurrentUser(data.userId._id)"
                                                     style="background-color: white; border: 0px;" type="button"
                                                     data-toggle="dropdown" aria-expanded="false"
-                                                    (click)="onClikeSelectComment(data._id)">
+                                                    (click)="selectCommentToEdit(data._id)">
                                                     <i class="bi bi-three-dots"></i>
                                                 </button>
                                                 <div class="dropdown-menu  dropdown-menu-right"
@@ -121,11 +121,11 @@
                                                     <button class="dropdown-item text-primary btn-sm"
                                                         data-toggle="modal" data-target="#staticBackdrop"
                                                         style="padding-left: 10px; padding-right: 10px;"
-                                                        (click)="onClikeSelectUpdateComment(data.comment)">แก้ไข</button>
+                                                        (click)="fillEditForm(data.comment)">แก้ไข</button>
                                                     <button class="dropdown-item text-danger btn-sm" data-toggle="modal"
                                                         data-target="#deleteModal"
                                                         style="padding-left: 10px; padding-right: 10px;"
-                                                        (click)="onClickSelectDeleteComment(data._id)">
+                                                        (click)="selectCommentToDelete(data._id)">
                                                         ลบ</button>
                                                 </div>
                                             </div>
@@ -155,7 +155,7 @@
                                     </div>
                                     <div class="modal-body">
                                         แก้ไขความเห็น
-                                        <form [formGroup]="CommentupdateFormGroup">
+                                        <form [formGroup]="editCommentForm">
                                             <textarea id="description" class="form-control" style="padding: 10px;"
                                                 rows="2" formControlName="Commentupdate"></textarea>
                                         </form>
@@ -164,8 +164,8 @@
                                         <button type="button" class="btn btn-secondary"
                                             data-dismiss="modal">ปิด</button>
                                         <button type="button" class="btn btn-primary" data-dismiss="modal"
-                                            [disabled]="CommentupdateFormGroup.invalid"
-                                            (click)="onClickUpdateComment(comment._id)">ตกลง</button>
+                                            [disabled]="editCommentForm.invalid"
+                                            (click)="updateComment()">ตกลง</button>
                                     </div>
                                 </div>
                             </div>
@@ -190,7 +190,7 @@
                                             </div>
                                             <div>
                                                 <button type="button" class="btn btn-danger" data-dismiss="modal"
-                                                    (click)="onClickDeleteComment()">ตกลง</button>
+                                                    (click)="deleteComment()">ตกลง</button>
                                             </div>
                                         </div>
 

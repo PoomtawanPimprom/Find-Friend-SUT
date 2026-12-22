@@ -1,7 +1,7 @@
 <app-navbar />
 <div class="container-fluid" style="background: linear-gradient(135deg, #072540, #79ACEE, #81CEDE, #C3E8EB);">
-    <div *ngIf="showAlert" class="alert alert-success text-center fixed-alert" role="alert">
-        {{ alertMessage }}
+    <div *ngIf="alert.visible" class="alert alert-success text-center fixed-alert" role="alert">
+        {{ alert.message }}
     </div>
     <div class="row">
         <div class="col-sm-12 my-3">

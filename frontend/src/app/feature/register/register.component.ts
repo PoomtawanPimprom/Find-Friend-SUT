@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
-import { AuthenticationService } from '../../service/authentication/authentication.service';
 import { Router } from '@angular/router';
+import { AuthenticationService } from '../../service/authentication/authentication.service';
+import { AlertState } from '../../shared/alert-state';
 
 @Component({
   selector: 'app-register',
@@ -11,41 +12,24 @@ export class RegisterComponent {
   username: string = '';
   email: string = '';
   password: string = '';
-  showAlert: boolean = false;
-  alertMessage: string = '';
+  readonly alert = new AlertState();
 
   constructor(
     private authService: AuthenticationService,
     private router: Router,
   ) { }
 
-  onSubmit() {
-    this.authService.signUp(this.username, this.email, this.password)
-      .subscribe({
-        next: (response) => {
-          if (response.state) {
-            this.alertMessage = 'สมัครสมาชิกสำเร็จ';
-            this.showAlert = true;
-
-            setTimeout(() => {
-              this.router.navigate(['/login']);
-              this.showAlert = false;
-            }, 2000);
-          } else {
-            this.alertMessage = response.message;
-            this.showAlert = true;
-            setTimeout(() => {
-              this.showAlert = false;
-            }, 2000);
-          }
-        },
-        error: (errorResponse) => {
-          this.alertMessage = errorResponse.error.message || 'เกิดข้อผิดพลาดในการสมัครสมาชิก';
-          this.showAlert = true;
-          setTimeout(() => {
-            this.showAlert = false;
-          }, 2000);
+  onSubmit(): void {
+    this.authService.signUp(this.username, this.email, this.password).subscribe({
+      next: (response) => {
+        if (response.state) {
+          this.alert.flash('สมัครสมาชิกสำเร็จ', () => this.router.navigate(['/login']));
+        } else {
+          this.alert.flash(response.message);
         }
-      });
+      },
+      error: (errorResponse) => this.alert.flash(
+        errorResponse.error.message || 'เกิดข้อผิดพลาดในการสมัครสมาชิก')
+    });
   }
 }

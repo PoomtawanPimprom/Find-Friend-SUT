@@ -5,9 +5,9 @@ import { SidebarComponent } from '../components/sidebar/sidebar.component';
 import { LoadingComponent } from '../components/loading/loading.component';
 import { InputCommentComponent } from '../components/comment/input-comment/input-comment.component';
 import { ShowCommentComponent } from '../components/comment/show-comment/show-comment.component';
+import { ThaiDateTimePipe } from './thai-date-time.pipe';
 import { ReactiveFormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
-
 
 
 @NgModule({
@@ -16,7 +16,8 @@ import { RouterModule } from '@angular/router';
     SidebarComponent,
     LoadingComponent,
     InputCommentComponent,
-    ShowCommentComponent
+    ShowCommentComponent,
+    ThaiDateTimePipe
   ],
   imports: [
     CommonModule,
@@ -28,7 +29,8 @@ import { RouterModule } from '@angular/router';
     SidebarComponent,
     LoadingComponent,
     InputCommentComponent,
-    ShowCommentComponent
+    ShowCommentComponent,
+    ThaiDateTimePipe
   ]
 })
 export class SharedModule { }
