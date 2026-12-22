@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { testingConfig } from '../../../testing/testing-config';
 import { FriendRequestComponent } from './friend-request.component';
 
 describe('FriendRequestComponent', () => {
@@ -8,6 +9,7 @@ describe('FriendRequestComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
+      ...testingConfig,
       declarations: [FriendRequestComponent]
     })
     .compileComponents();

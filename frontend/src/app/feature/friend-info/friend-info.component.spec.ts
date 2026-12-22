@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { testingConfig } from '../../../testing/testing-config';
 import { FriendInfoComponent } from './friend-info.component';
 
 describe('FriendInfoComponent', () => {
@@ -8,6 +9,7 @@ describe('FriendInfoComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
+      ...testingConfig,
       declarations: [FriendInfoComponent]
     })
     .compileComponents();

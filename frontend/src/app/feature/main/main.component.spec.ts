@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { testingConfig } from '../../../testing/testing-config';
 import { MainComponent } from './main.component';
 
 describe('MainComponent', () => {
@@ -8,6 +9,7 @@ describe('MainComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
+      ...testingConfig,
       declarations: [MainComponent]
     })
     .compileComponents();

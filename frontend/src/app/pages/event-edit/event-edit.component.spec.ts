@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { testingConfig } from '../../../testing/testing-config';
 import { EventEditComponent } from './event-edit.component';
 
 describe('EventEditComponent', () => {
@@ -8,6 +9,7 @@ describe('EventEditComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
+      ...testingConfig,
       declarations: [EventEditComponent]
     })
     .compileComponents();

@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { testingConfig } from '../../../testing/testing-config';
 import { EventMyeventComponent } from './event-myevent.component';
 
 describe('EventMyeventComponent', () => {
@@ -8,6 +9,7 @@ describe('EventMyeventComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
+      ...testingConfig,
       declarations: [EventMyeventComponent]
     })
     .compileComponents();

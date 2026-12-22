@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { testingConfig } from '../../../../testing/testing-config';
 import { ShowCommentComponent } from './show-comment.component';
 
 describe('ShowCommentComponent', () => {
@@ -7,9 +8,7 @@ describe('ShowCommentComponent', () => {
   let fixture: ComponentFixture<ShowCommentComponent>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      declarations: [ShowCommentComponent]
-    })
+    await TestBed.configureTestingModule(testingConfig)
     .compileComponents();
 
     fixture = TestBed.createComponent(ShowCommentComponent);
