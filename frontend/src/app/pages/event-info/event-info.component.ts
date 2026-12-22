@@ -8,10 +8,11 @@ import { ParticipantService } from '../../service/participant/participant.servic
 import { response } from 'express';
 
 @Component({
-  selector: 'app-event-info',
-  templateUrl: './event-info.component.html',
-  styleUrl: './event-info.component.css',
-  providers: [DatePipe]
+    selector: 'app-event-info',
+    templateUrl: './event-info.component.html',
+    styleUrl: './event-info.component.css',
+    providers: [DatePipe],
+    standalone: false
 })
 export class EventInfoComponent implements OnInit {
 

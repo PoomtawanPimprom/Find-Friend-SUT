@@ -3,9 +3,10 @@ import { ActivatedRoute } from '@angular/router';
 import { EventFormBase } from '../../shared/event-form.base';
 
 @Component({
-  selector: 'app-event-edit',
-  templateUrl: './event-edit.component.html',
-  styleUrls: ['./event-edit.component.css']
+    selector: 'app-event-edit',
+    templateUrl: './event-edit.component.html',
+    styleUrls: ['./event-edit.component.css'],
+    standalone: false
 })
 export class EventEditComponent extends EventFormBase {
   private eventId: string = inject(ActivatedRoute).snapshot.paramMap.get('id') || '';

@@ -7,9 +7,10 @@ import { handleFileChange } from '../../customs/imageUtils';
 import { EventService } from '../../service/event/event.service';
 
 @Component({
-  selector: 'app-event-edit',
-  templateUrl: './event-edit.component.html',
-  styleUrls: ['./event-edit.component.css']
+    selector: 'app-event-edit',
+    templateUrl: './event-edit.component.html',
+    styleUrls: ['./event-edit.component.css'],
+    standalone: false
 })
 export class EventEditComponent implements OnInit {
 

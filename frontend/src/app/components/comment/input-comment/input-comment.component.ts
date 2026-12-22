@@ -10,9 +10,10 @@ import { SessionService } from '../../../service/session/session.service';
 const MAX_COMMENT_LENGTH = 100;
 
 @Component({
-  selector: 'component-input-comment',
-  templateUrl: './input-comment.component.html',
-  styleUrl: './input-comment.component.css'
+    selector: 'component-input-comment',
+    templateUrl: './input-comment.component.html',
+    styleUrl: './input-comment.component.css',
+    standalone: false
 })
 export class InputCommentComponent implements OnInit {
   readonly newCommentForm: FormGroup = this.fb.group({ inputComment: this.commentControl() });

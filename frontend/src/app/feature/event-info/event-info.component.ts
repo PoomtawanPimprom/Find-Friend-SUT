@@ -10,9 +10,10 @@ import { AlertState } from '../../shared/alert-state';
 const JOINED_STATUS = 'เข้าร่วม';
 
 @Component({
-  selector: 'app-event-info',
-  templateUrl: './event-info.component.html',
-  styleUrl: './event-info.component.css'
+    selector: 'app-event-info',
+    templateUrl: './event-info.component.html',
+    styleUrl: './event-info.component.css',
+    standalone: false
 })
 export class EventInfoComponent implements OnInit {
 

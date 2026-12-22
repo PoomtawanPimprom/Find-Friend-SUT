@@ -1,19 +1,21 @@
 <head>
-    <!-- Bootstrap 4.6 CSS -->
-    <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.6.0/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Bootstrap Icons CDN -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
+  <!-- Bootstrap 4.6 CSS -->
+  <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.6.0/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Bootstrap Icons CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
 </head>
 
 <div class="d-flex flex-column text-sidebar" id="sidebar">
-    <h6 class="mb-3" style="color: #f8f9fa; font-size: 1.3rem;">เลือกสำนักวิชา</h6>
-    <ul class="nav flex-column">
-        <li class="nav-item" *ngFor="let item of menu">
-            <a class="nav-link text-light"
-                [ngClass]="{'active': item.name === selectedMenu}"
-                (click)="onFilterInstitute(item.name)">
-                <i class="bi {{ item.icon }}"></i> {{ item.name }}
-            </a>
-        </li>
-    </ul>
+  <h6 class="mb-3" style="color: #f8f9fa; font-size: 1.3rem;">เลือกสำนักวิชา</h6>
+  <ul class="nav flex-column">
+    @for (item of menu; track item) {
+      <li class="nav-item">
+        <a class="nav-link text-light"
+          [ngClass]="{'active': item.name === selectedMenu}"
+          (click)="onFilterInstitute(item.name)">
+          <i class="bi {{ item.icon }}"></i> {{ item.name }}
+        </a>
+      </li>
+    }
+  </ul>
 </div>

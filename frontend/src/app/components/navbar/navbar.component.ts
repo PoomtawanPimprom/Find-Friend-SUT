@@ -4,9 +4,10 @@ import { SessionService } from '../../service/session/session.service';
 import { AlertState } from '../../shared/alert-state';
 
 @Component({
-  selector: 'app-navbar',
-  templateUrl: './navbar.component.html',
-  styleUrl: './navbar.component.css'
+    selector: 'app-navbar',
+    templateUrl: './navbar.component.html',
+    styleUrl: './navbar.component.css',
+    standalone: false
 })
 export class NavbarComponent implements OnInit {
 

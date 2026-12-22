@@ -4,9 +4,10 @@ import { AuthenticationService } from '../../service/authentication/authenticati
 import { AlertState } from '../../shared/alert-state';
 
 @Component({
-  selector: 'app-register',
-  templateUrl: './register.component.html',
-  styleUrl: './register.component.css'
+    selector: 'app-register',
+    templateUrl: './register.component.html',
+    styleUrl: './register.component.css',
+    standalone: false
 })
 export class RegisterComponent {
   username: string = '';

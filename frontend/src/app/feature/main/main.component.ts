@@ -3,9 +3,10 @@ import { userInterface } from '../../interfaces/user.model';
 import { FriendService } from '../../service/friend/friend.service';
 
 @Component({
-  selector: 'app-main',
-  templateUrl: './main.component.html',
-  styleUrl: './main.component.css'
+    selector: 'app-main',
+    templateUrl: './main.component.html',
+    styleUrl: './main.component.css',
+    standalone: false
 })
 export class MainComponent implements OnInit {
   users: userInterface[] = [];

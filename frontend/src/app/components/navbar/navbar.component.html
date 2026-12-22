@@ -1,46 +1,48 @@
 <head>
-    <!-- Bootstrap 4.6 CSS -->
-    <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.6.0/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Bootstrap Icons CDN -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
+  <!-- Bootstrap 4.6 CSS -->
+  <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.6.0/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Bootstrap Icons CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
 </head>
 
-<div *ngIf="alert.visible" class="alert alert-success text-center fixed-alert" role="alert">
+@if (alert.visible) {
+  <div class="alert alert-success text-center fixed-alert" role="alert">
     {{ alert.message }}
-</div>
+  </div>
+}
 <nav class="navbar navbar-expand-lg navbar-dark" style="background-color: #072540; z-index: 100;">
-    <a class="navbar-brand" style="padding-left: 26px; padding-right: 26px;">
-        <img src="https://img5.pic.in.th/file/secure-sv1/lg-ff.png" alt="logo" style="width: 140px">
-    </a>
-    <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarScroll"
-        aria-controls="navbarScroll" aria-expanded="false" aria-label="Toggle navigation">
-        <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="collapse navbar-collapse" id="navbarScroll">
-        <ul class="navbar-nav mr-auto my-2 my-lg-0 navbar-nav-scroll" style="max-height: 100px;">
-            <li class="nav-item">
-                <a class="nav-link mx-4" [routerLink]="['/main']">หน้าหลัก</a>
-            </li>
-            <li class="nav-item mx-4">
-                <a class="nav-link" [routerLink]="['/friendInfo']">หาเพื่อน</a>
-            </li>
-            <li class="nav-item mx-4">
-                <a class="nav-link" [routerLink]="['/event']">หากิจกรรม</a>
-            </li>
-        </ul>
-        <form class="d-flex">
-            <!-- <button class="btn btn-outline-danger" type="submit">Search</button> -->
-            <div class="btn-group">
-                <button type="button" class="btn dropdown-toggle btn-mean" data-toggle="dropdown" aria-expanded="false"
-                    style="background-color: #396cae; color: white; display: flex; align-items: center; justify-content: center; padding: 8px 16px; border-radius: 100px;">
-                    <i class="bi bi-person-circle" style="color: white; margin-right: 10px"></i>
-                    <span style="margin-right: 10px">{{ username || 'NULL' }}</span>
-                </button>
-                <div class="dropdown-menu dropdown-menu-right">
-                    <a class="dropdown-item" (click)="onViewProfile()">โปรไฟล์ของฉัน</a>
-                    <a class="dropdown-item" (click)="onLogout()">ออกจากระบบ</a>
-                </div>
-            </div>
-        </form>
-    </div>
+  <a class="navbar-brand" style="padding-left: 26px; padding-right: 26px;">
+    <img src="https://img5.pic.in.th/file/secure-sv1/lg-ff.png" alt="logo" style="width: 140px">
+  </a>
+  <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarScroll"
+    aria-controls="navbarScroll" aria-expanded="false" aria-label="Toggle navigation">
+    <span class="navbar-toggler-icon"></span>
+  </button>
+  <div class="collapse navbar-collapse" id="navbarScroll">
+    <ul class="navbar-nav mr-auto my-2 my-lg-0 navbar-nav-scroll" style="max-height: 100px;">
+      <li class="nav-item">
+        <a class="nav-link mx-4" [routerLink]="['/main']">หน้าหลัก</a>
+      </li>
+      <li class="nav-item mx-4">
+        <a class="nav-link" [routerLink]="['/friendInfo']">หาเพื่อน</a>
+      </li>
+      <li class="nav-item mx-4">
+        <a class="nav-link" [routerLink]="['/event']">หากิจกรรม</a>
+      </li>
+    </ul>
+    <form class="d-flex">
+      <!-- <button class="btn btn-outline-danger" type="submit">Search</button> -->
+      <div class="btn-group">
+        <button type="button" class="btn dropdown-toggle btn-mean" data-toggle="dropdown" aria-expanded="false"
+          style="background-color: #396cae; color: white; display: flex; align-items: center; justify-content: center; padding: 8px 16px; border-radius: 100px;">
+          <i class="bi bi-person-circle" style="color: white; margin-right: 10px"></i>
+          <span style="margin-right: 10px">{{ username || 'NULL' }}</span>
+        </button>
+        <div class="dropdown-menu dropdown-menu-right">
+          <a class="dropdown-item" (click)="onViewProfile()">โปรไฟล์ของฉัน</a>
+          <a class="dropdown-item" (click)="onLogout()">ออกจากระบบ</a>
+        </div>
+      </div>
+    </form>
+  </div>
 </nav>

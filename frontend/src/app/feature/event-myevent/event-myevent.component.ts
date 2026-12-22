@@ -4,9 +4,10 @@ import { AlertState } from '../../shared/alert-state';
 import { EventListBase } from '../../shared/event-list.base';
 
 @Component({
-  selector: 'app-event-myevent',
-  templateUrl: './event-myevent.component.html',
-  styleUrl: './event-myevent.component.css'
+    selector: 'app-event-myevent',
+    templateUrl: './event-myevent.component.html',
+    styleUrl: './event-myevent.component.css',
+    standalone: false
 })
 export class EventMyeventComponent extends EventListBase implements OnInit {
   private session = inject(SessionService);

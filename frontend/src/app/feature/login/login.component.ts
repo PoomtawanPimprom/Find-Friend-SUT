@@ -5,9 +5,10 @@ import { SessionService } from '../../service/session/session.service';
 import { AlertState } from '../../shared/alert-state';
 
 @Component({
-  selector: 'app-login',
-  templateUrl: './login.component.html',
-  styleUrl: './login.component.css'
+    selector: 'app-login',
+    templateUrl: './login.component.html',
+    styleUrl: './login.component.css',
+    standalone: false
 })
 export class LoginComponent implements OnInit {
   username: string = '';

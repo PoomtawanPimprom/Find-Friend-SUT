@@ -5,9 +5,10 @@ import { ActivatedRoute } from '@angular/router';
 import { userInterface } from '../../interfaces/user.model';
 
 @Component({
-  selector: 'app-friend-info',
-  templateUrl: './friend-info.component.html',
-  styleUrls: ['./friend-info.component.css']
+    selector: 'app-friend-info',
+    templateUrl: './friend-info.component.html',
+    styleUrls: ['./friend-info.component.css'],
+    standalone: false
 })
 export class FriendInfoComponent implements OnInit {
 
