@@ -57,6 +57,10 @@
               <p class="place">{{ item.event.location }}{{ item.place ? '' : ' (ไม่มีหมุดบนแผนที่)' }}</p>
               <p>{{ item.event.description }}</p>
               <app-member-faces [members]="members[item.event._id]" />
+              @if (membersFailed[item.event._id]) {
+                <p class="campus-error" role="alert">โหลดรายชื่อคนที่ไปไม่สำเร็จ</p>
+                <button type="button" class="campus-link-button" (click)="loadMembers(item.event._id)">โหลดรายชื่ออีกครั้ง</button>
+              }
               @if (item.isMine) {
                 <a class="campus-button secondary" routerLink="/event/myevent">จัดการกิจกรรมที่ฉันชวน</a>
               } @else if (item.hasStarted) {

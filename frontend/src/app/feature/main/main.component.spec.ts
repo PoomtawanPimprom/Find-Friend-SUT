@@ -101,11 +101,27 @@ describe('MainComponent', () => {
     const join = http.expectOne({ method: 'POST', url: `${API_BASE_URL}/participant` });
     expect(join.request.body).toEqual({ participantId: 0, member: ME, eventId: 'fri-2', status: 'เข้าร่วม' });
     join.flush({});
+    fixture.detectChanges();
+    // A second click before the members are back must not join again
+    click('article button');
+    http.expectNone({ method: 'POST' });
     answerMembers('fri-2', [{ _id: 'a', name: 'บอส', image: '' }, { _id: ME, name: 'ออม', image: '' }]);
     expect(texts('.members')[0]).toBe('บอส ฉัน ไป');
 
     click('article button');
     http.expectOne({ method: 'DELETE', url: `${API_BASE_URL}/participant?member=${ME}&eventId=fri-2` });
+  });
+
+  it('offers to load the members again when that fails', () => {
+    spyOn(console, 'error');
+    load();
+    http.expectOne(`${API_BASE_URL}/participant/event/fri-2`).flush(null, { status: 500, statusText: 'x' });
+    fixture.detectChanges();
+    expect(texts('article .campus-error')).toEqual(['โหลดรายชื่อคนที่ไปไม่สำเร็จ']);
+    click('article .campus-link-button');
+    answerMembers('fri-2', []);
+    expect(texts('article .campus-error')).toEqual([]);
+    expect(page().querySelector<HTMLButtonElement>('article button')!.disabled).toBeFalse();
   });
 
   it('does not offer to join what has already started', () => {

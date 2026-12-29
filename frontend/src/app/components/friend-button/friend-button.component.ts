@@ -1,6 +1,6 @@
 import { Component, EventEmitter, inject, Input, Output } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Person, Relation } from '../../service/campus/campus.service';
+import { CampusService, Person, Relation } from '../../service/campus/campus.service';
 import { FriendService } from '../../service/friend/friend.service';
 import { SessionService } from '../../service/session/session.service';
 
@@ -12,6 +12,7 @@ import { SessionService } from '../../service/session/session.service';
     standalone: false
 })
 export class FriendButtonComponent {
+  private campusService = inject(CampusService);
   private friendService = inject(FriendService);
   private userId = inject(SessionService).userObjectId || '';
 
@@ -50,7 +51,7 @@ export class FriendButtonComponent {
     const { relation, user } = this.person;
     const message = relation === 'friend' ? `ลบ${user.name}ออกจากเพื่อนแล้ว`
       : relation === 'sent' ? `ยกเลิกคำขอถึง${user.name}แล้ว` : `ลบคำขอของ${user.name}แล้ว`;
-    this.save(this.friendService.deleteFriend(this.userId, user._id), 'none', message);
+    this.save(this.friendService.deleteFriend(this.userId, user._id, relation === 'friend' ? 'accepted' : 'pending'), 'none', message);
   }
 
   private save(request: Observable<unknown>, relation: Relation, message: string): void {
@@ -67,6 +68,27 @@ export class FriendButtonComponent {
       },
       error: (error) => {
         console.error('Error updating friendship:', error);
+        // The other person was first, for example by accepting the request
+        if (error.status === 400 || error.status === 404) {
+          this.reload(person);
+        } else {
+          this.saving = false;
+          this.failed = true;
+        }
+      }
+    });
+  }
+
+  private reload(person: Person): void {
+    this.campusService.loadRelations().subscribe({
+      next: (relations) => {
+        this.saving = false;
+        this.asking = false;
+        person.relation = relations.get(person.user._id) ?? 'none';
+        this.changed.emit(`สถานะกับ${person.user.name}เปลี่ยนไปก่อนแล้ว ตอนนี้แสดงสถานะล่าสุด`);
+      },
+      error: (error) => {
+        console.error('Error fetching friendships:', error);
         this.saving = false;
         this.failed = true;
       }

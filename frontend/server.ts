@@ -43,7 +43,8 @@ export function app(): express.Express {
     index: 'index.html',
     setHeaders: (res, path) => {
       // Names without a hash: a new version would go unnoticed for a year.
-      if (basename(path) === 'config.js' || extname(path) === '.html') {
+      const isMapDrawing = basename(dirname(path)) === 'campus';
+      if (basename(path) === 'config.js' || extname(path) === '.html' || isMapDrawing) {
         res.setHeader('Cache-Control', 'no-cache');
       }
     },

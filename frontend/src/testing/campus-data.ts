@@ -25,9 +25,14 @@ export function answerPlans(http: HttpTestingController, { users = [], events = 
   http.expectOne(`${API_BASE_URL}/participant/joined`).flush(joined);
 }
 
-/** Also answers who is friends with the user. The backend answers 404 when there is nobody. */
+/** Also answers who is friends with the user. */
 export function answerCampus(http: HttpTestingController, data: CampusData): void {
   answerPlans(http, data);
+  answerRelations(http, data);
+}
+
+/** The backend answers 404 when there are no friends or requests. */
+export function answerRelations(http: HttpTestingController, data: CampusData): void {
   for (const [path, friends] of [['accepted', data.friends], ['pending', data.requests]] as const) {
     const request = http.expectOne(`${API_BASE_URL}/friend/${path}/${ME}`);
     if (friends) request.flush(friends);

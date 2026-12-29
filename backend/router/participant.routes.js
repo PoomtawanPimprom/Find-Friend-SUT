@@ -20,30 +20,28 @@ router.get("/", authorization, routeHandler(async (req, res) => {
   return res.json(participant);
 }, errorObject(500)));
 
-// POST create participant (member and eventId are ObjectIds)
+// POST create participant (member and eventId are ObjectIds). Joining twice changes nothing.
 router.post("/", authorization, routeHandler(async (req, res) => {
   const { member, eventId, status } = req.body;
   if (!isCurrentUser(req, member)) {
     return sendForbidden(res);
   }
-  const newParticipant = new Participant({
-    participantId: await nextSequentialId(Participant, "participantId"),
-    member,
-    eventId,
-    status,
-  });
-  await newParticipant.save();
-  return res.status(201).json(newParticipant);
+  const participant = await Participant.findOneAndUpdate(
+    { member, eventId },
+    { $set: { status }, $setOnInsert: { participantId: await nextSequentialId(Participant, "participantId") } },
+    { new: true, upsert: true }
+  );
+  return res.status(201).json(participant);
 }, errorObject(400)));
 
-// DELETE participant by member and event
+// DELETE participant by member and event, with any duplicates from before joining twice was prevented
 router.delete("/", authorization, routeHandler(async (req, res) => {
   const { member, eventId } = req.query;
   if (!isCurrentUser(req, member)) {
     return sendForbidden(res);
   }
-  const deletedParticipant = await Participant.findOneAndDelete({ member, eventId });
-  if (!deletedParticipant) {
+  const { deletedCount } = await Participant.deleteMany({ member, eventId });
+  if (!deletedCount) {
     return res.status(404).json("Participant not found.");
   }
   return res.status(200).json("Delete complete!");
@@ -74,8 +72,9 @@ router.get("/joined", authorization, routeHandler(async (req, res) => {
 router.get("/event/:objectId", authorization, routeHandler(async (req, res) => {
   const participants = await Participant.find({ eventId: req.params.objectId, status: "เข้าร่วม" })
     .populate("member", "name image");
-  // A participant whose account is gone populates as null
-  return res.status(200).json(participants.map(({ member }) => member).filter(Boolean));
+  // A participant whose account is gone populates as null, and older data can hold the same person twice
+  const members = participants.map(({ member }) => member).filter(Boolean);
+  return res.status(200).json([...new Map(members.map(member => [String(member._id), member])).values()]);
 }, errorObject(500)));
 
 module.exports = router;

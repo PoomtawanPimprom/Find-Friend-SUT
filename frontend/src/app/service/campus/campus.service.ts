@@ -28,6 +28,12 @@ export interface Plans {
 
 const DAYS_AHEAD = 7;
 
+function plansAhead({ items, members }: Plans, userId: string): PlannedEvent[] {
+  const end = toDateKey(addDays(new Date(), DAYS_AHEAD));
+  return items.filter(({ event, day, hasStarted }) => !hasStarted && day.key < end
+    && (event.creator === userId || members[event._id].some(member => member._id === userId)));
+}
+
 /** Brings together who goes where and who is friends with whom. */
 @Injectable({
   providedIn: 'root'
@@ -55,15 +61,30 @@ export class CampusService {
     }));
   }
 
+  /** What the current user organises or joined in the next seven days. */
+  loadMyPlans(): Observable<PlannedEvent[]> {
+    return this.loadPlans().pipe(map(plans => plansAhead(plans, this.session.userObjectId || '')));
+  }
+
   /** Everyone, the current user included. */
   loadPeople(): Observable<Person[]> {
+    return forkJoin({ plans: this.loadPlans(), relations: this.loadRelations() }).pipe(
+      map(({ plans, relations }) => plans.users.map(user => ({
+        user,
+        relation: relations.get(user._id) ?? 'none',
+        plans: plansAhead(plans, user._id)
+      })))
+    );
+  }
+
+  /** How others stand to the current user, by user id. Strangers are left out. */
+  loadRelations(): Observable<Map<string, Relation>> {
     const userId = this.session.userObjectId || '';
     return forkJoin({
-      plans: this.loadPlans(),
       friends: this.emptyIfNone(this.friendService.getAllFriendsAcceptedByUserId(userId)),
       requests: this.emptyIfNone(this.friendService.getAllFriendPendingByUserId1(userId)),
       sent: this.friendService.getSentRequests(userId)
-    }).pipe(map(({ plans, friends, requests, sent }) => {
+    }).pipe(map(({ friends, requests, sent }) => {
       const relations = new Map<string, Relation>();
       // An account that is gone comes back as null
       sent.forEach(({ userId1 }) => userId1 && relations.set(userId1._id, 'sent'));
@@ -72,14 +93,7 @@ export class CampusService {
         const other = userId1?._id === userId ? userId2 : userId1;
         if (other) relations.set(other._id, 'friend');
       });
-
-      const end = toDateKey(addDays(new Date(), DAYS_AHEAD));
-      const ahead = plans.items.filter(item => !item.hasStarted && item.day.key < end);
-      return plans.users.map(user => ({
-        user,
-        relation: relations.get(user._id) ?? 'none',
-        plans: ahead.filter(({ event }) => event.creator === user._id || plans.members[event._id].includes(user))
-      }));
+      return relations;
     }));
   }
 

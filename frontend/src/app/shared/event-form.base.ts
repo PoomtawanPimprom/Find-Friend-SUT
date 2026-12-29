@@ -158,16 +158,18 @@ export abstract class EventFormBase implements OnInit {
 
   protected fillForm({ name, location, date_time, description, image }: Event): void {
     const date = new Date(date_time);
+    const hasDate = !!date_time && !isNaN(date.getTime());
     const place = findCampusPlace(location);
     this.savedLocation = location;
     this.imageBase64 = image;
+    // Events that were not made with this form can miss any field
     this.eventForm.patchValue({
-      name,
-      description,
-      date: toDateKey(date),
-      time: toTimeLabel(date),
+      name: name ?? '',
+      description: description ?? '',
+      date: hasDate ? toDateKey(date) : '',
+      time: hasDate ? toTimeLabel(date) : '',
       place: place?.id ?? OTHER_PLACE,
-      otherPlace: place ? '' : location
+      otherPlace: place ? '' : location ?? ''
     });
   }
 

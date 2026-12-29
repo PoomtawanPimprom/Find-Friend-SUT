@@ -41,11 +41,15 @@ describe('EventInfoComponent', () => {
     fixture.detectChanges();
   };
 
-  it('shows the event on the map and lets the user join', () => {
+  const load = (members: object[]) => {
     answer('/event/lake', event('lake', 'อ่างห้วยยาง', new Date(2027, 0, 15, 17, 30), 'a'));
-    answer('/participant/event/lake', [user('b')]);
+    answer('/participant/event/lake', members);
     answer('/event/username/a', { username: 'somchai' });
     answer('/comment/lake', []);
+  };
+
+  it('shows the event on the map and lets the user join', () => {
+    load([user('b')]);
     expect(texts('.when')).toEqual(['ศุกร์ 15 ม.ค. 2570 17:30 น.']);
     expect(texts('.pin')).toEqual(['อ่างห้วยยาง ศ 17:30']);
 
@@ -53,8 +57,36 @@ describe('EventInfoComponent', () => {
     const request = http.expectOne({ method: 'POST' });
     expect(request.request.body).toEqual(jasmine.objectContaining({ member: ME, eventId: 'lake' }));
     request.flush({});
+    fixture.detectChanges();
+    // A second click before the members are back must not join again
+    click('ไปด้วย');
+    http.expectNone({ method: 'POST' });
     answer('/participant/event/lake', [user('b'), user(ME)]);
     expect(texts('app-member-faces')).toEqual(['name b ฉัน ไป']);
+  });
+
+  it('asks before leaving', () => {
+    load([user(ME)]);
+    click('ยกเลิกการเข้าร่วม');
+    http.expectNone({ method: 'DELETE' });
+    click('ยกเลิกการเข้าร่วม');
+    http.expectOne({ method: 'DELETE' }).flush({});
+    answer('/participant/event/lake', []);
+    expect(texts('.campus-confirm')).toEqual([]);
+    expect(texts('.campus-button')).toContain('ไปด้วย');
+  });
+
+  it('offers to load the members again when that fails', () => {
+    spyOn(console, 'error');
+    load([]);
+    click('ไปด้วย');
+    http.expectOne({ method: 'POST' }).flush({});
+    http.expectOne(`${API_BASE_URL}/participant/event/lake`).flush(null, { status: 500, statusText: 'x' });
+    fixture.detectChanges();
+    expect(texts('.campus-error')).toContain('โหลดรายชื่อคนที่ไปไม่สำเร็จ');
+    click('โหลดรายชื่ออีกครั้ง');
+    answer('/participant/event/lake', [user(ME)]);
+    expect(texts('app-member-faces')).toEqual(['ฉัน ไป']);
   });
 
   it('says so when the event is gone', () => {

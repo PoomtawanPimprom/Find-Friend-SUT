@@ -30,6 +30,10 @@ export class EventInfoComponent implements OnInit {
   members?: EventMember[];
   pins: MapPin[] = [];
   highlights: MapHighlight[] = [];
+  membersFailed = false;
+  /** Leaving has to be confirmed. */
+  asking = false;
+  /** True until the members show the change, so that nobody joins twice. */
   saving = false;
   saveFailed = false;
 
@@ -65,7 +69,7 @@ export class EventInfoComponent implements OnInit {
 
     request.subscribe({
       next: () => {
-        this.saving = false;
+        this.asking = false;
         this.loadMembers();
       },
       error: (error) => {
@@ -89,10 +93,19 @@ export class EventInfoComponent implements OnInit {
     });
   }
 
-  private loadMembers(): void {
+  loadMembers(): void {
+    this.membersFailed = false;
+    const show = (members?: EventMember[]) => {
+      this.members = members;
+      this.membersFailed = !members;
+      this.saving = false;
+    };
     this.participantService.getEventMembers(this.eventId).subscribe({
-      next: (members) => this.members = members,
-      error: (error) => console.error('Error fetching participants:', error)
+      next: show,
+      error: (error) => {
+        console.error('Error fetching participants:', error);
+        show();
+      }
     });
   }
 }

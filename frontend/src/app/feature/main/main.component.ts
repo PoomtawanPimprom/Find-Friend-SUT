@@ -49,6 +49,9 @@ export class MainComponent implements OnInit {
 
   /** Who joined, by event id. Loaded when the event is shown. */
   members: Record<string, EventMember[] | undefined> = {};
+  /** Events whose members could not be loaded. */
+  membersFailed: Record<string, boolean> = {};
+  /** Set until the members show the change, so that nobody joins twice. */
   savingEventId = '';
   joinError = '';
 
@@ -121,10 +124,7 @@ export class MainComponent implements OnInit {
       : this.participantService.joinEvent({ participantId: 0, member: this.userId, eventId, status: JOINED_STATUS });
 
     request.subscribe({
-      next: () => {
-        this.savingEventId = '';
-        this.loadMembers(eventId);
-      },
+      next: () => this.loadMembers(eventId),
       error: (error) => {
         console.error('Error updating participation:', error);
         this.savingEventId = '';
@@ -215,10 +215,19 @@ export class MainComponent implements OnInit {
     return `${day?.name} ${day?.dateLabel} ${this.shown.length ? count : 'ยังไม่มีกิจกรรม'}`;
   }
 
-  private loadMembers(eventId: string): void {
+  loadMembers(eventId: string): void {
+    this.membersFailed[eventId] = false;
+    const show = (members?: EventMember[]) => {
+      this.members[eventId] = members;
+      this.membersFailed[eventId] = !members;
+      if (this.savingEventId === eventId) this.savingEventId = '';
+    };
     this.participantService.getEventMembers(eventId).subscribe({
-      next: (members) => this.members[eventId] = members,
-      error: (error) => console.error('Error fetching participants:', error)
+      next: show,
+      error: (error) => {
+        console.error('Error fetching participants:', error);
+        show();
+      }
     });
   }
 }

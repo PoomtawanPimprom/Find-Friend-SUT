@@ -47,8 +47,9 @@ export class FriendService {
     return this.api.post('/user/addFriend', { userId1, userId2 });
   }
 
-  deleteFriend(userId1: string, userId2: string): Observable<any> {
-    return this.api.delete(`/friend/deleteFriend/${userId1}/${userId2}`);
+  /** With a status, answers 404 instead of deleting when the status has changed since. */
+  deleteFriend(userId1: string, userId2: string, status?: 'pending' | 'accepted'): Observable<any> {
+    return this.api.delete(`/friend/deleteFriend/${userId1}/${userId2}${status ? `?status=${status}` : ''}`);
   }
 
 }

@@ -2,7 +2,7 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 
-import { answerCampus, ME, user } from '../../../testing/campus-data';
+import { answerCampus, answerRelations, ME, user } from '../../../testing/campus-data';
 import { testingConfig } from '../../../testing/testing-config';
 import { API_BASE_URL } from '../../config/api.config';
 import { SessionService } from '../../service/session/session.service';
@@ -70,10 +70,26 @@ describe('FriendComponent', () => {
     await TestBed.inject(Router).navigate([], { queryParams: { person: 'a' } });
     fixture.detectChanges();
     click('ลบเพื่อน');
-    http.expectNone(`${API_BASE_URL}/friend/deleteFriend/${ME}/a`);
+    http.expectNone({ method: 'DELETE' });
     click('ลบเพื่อน');
-    http.expectOne(`${API_BASE_URL}/friend/deleteFriend/${ME}/a`).flush({});
+    http.expectOne(`${API_BASE_URL}/friend/deleteFriend/${ME}/a?status=accepted`).flush({});
     fixture.detectChanges();
     expect(texts('.lists h2')[1]).toBe('เพื่อนของฉัน 0');
+  });
+
+  it('shows the friendship when the other person accepted before the request was taken back', async () => {
+    spyOn(console, 'error');
+    await TestBed.inject(Router).navigate([], { queryParams: { person: 'c' } });
+    fixture.detectChanges();
+    click('ยกเลิกคำขอที่ส่งไป');
+    http.expectOne(`${API_BASE_URL}/friend/deleteFriend/${ME}/c?status=pending`)
+      .flush({ message: 'not found' }, { status: 404, statusText: 'Not Found' });
+    answerRelations(http, {
+      friends: [{ userId1: user(ME), userId2: user('a') }, { userId1: user('c'), userId2: user(ME) }],
+      requests: [{ userId1: user(ME), userId2: user('b') }],
+    });
+    fixture.detectChanges();
+    expect(texts('.lists h2')).toEqual(['คำขอเป็นเพื่อน 1', 'เพื่อนของฉัน 2']);
+    expect(texts('.campus-notice').join()).toContain('เปลี่ยนไปก่อนแล้ว');
   });
 });

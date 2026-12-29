@@ -1,6 +1,5 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
-import { forkJoin } from 'rxjs';
 import { MapHighlight } from '../../components/campus-picture/campus-picture.component';
 import { CustomValidators } from '../../customs/customValidators';
 import { PROFILE_FORBIDDEN_WORDS } from '../../customs/forbiddenWords';
@@ -61,20 +60,19 @@ export class ProfileComponent implements OnInit {
   result?: 'saved' | 'failed';
 
   plans: PlannedEvent[] = [];
+  plansFailed = false;
   highlights: MapHighlight[] = [];
 
   ngOnInit(): void {
     this.form.valueChanges.subscribe(() => this.result = undefined);
     this.load();
+    this.loadPlans();
   }
 
   load(): void {
     this.state = 'loading';
-    forkJoin({
-      user: this.profileService.getUserByObjectId(this.userId),
-      people: this.campusService.loadPeople()
-    }).subscribe({
-      next: ({ user, people }) => {
+    this.profileService.getUserByObjectId(this.userId).subscribe({
+      next: (user) => {
         // Fields that were never filled in are missing
         this.form.setValue({
           name: user.name ?? '',
@@ -88,13 +86,25 @@ export class ProfileComponent implements OnInit {
           tiktok: user.tiktok ?? ''
         });
         this.image = user.image;
-        this.plans = people.find(person => person.user._id === this.userId)?.plans ?? [];
-        this.highlights = this.plans.flatMap(({ place, day }) => place ? [{ place, color: day.color }] : []);
         this.state = 'ready';
       },
       error: (error) => {
         console.error('Error fetching profile:', error);
         this.state = 'failed';
+      }
+    });
+  }
+
+  /** Only for the preview, so the profile can be edited without them. */
+  private loadPlans(): void {
+    this.campusService.loadMyPlans().subscribe({
+      next: (plans) => {
+        this.plans = plans;
+        this.highlights = plans.flatMap(({ place, day }) => place ? [{ place, color: day.color }] : []);
+      },
+      error: (error) => {
+        console.error('Error fetching plans:', error);
+        this.plansFailed = true;
       }
     });
   }

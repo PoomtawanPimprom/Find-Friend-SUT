@@ -1,7 +1,7 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { answerCampus, ME, user } from '../../../testing/campus-data';
+import { answerPlans, event, ME, user } from '../../../testing/campus-data';
 import { testingConfig } from '../../../testing/testing-config';
 import { API_BASE_URL } from '../../config/api.config';
 import { SessionService } from '../../service/session/session.service';
@@ -44,11 +44,35 @@ describe('ProfileComponent', () => {
   beforeEach(() => {
     http.expectOne(`${API_BASE_URL}/user/userData/${ME}`)
       .flush(user(ME, { name: 'ต้น', email: 'ton@example.com', major: '-', image: 'data:,old' }));
-    answerCampus(http, { users: [user(ME)] });
     fixture.detectChanges();
   });
 
+  const loadPlans = () => {
+    answerPlans(http, {
+      users: [user(ME)],
+      events: [event('lake', 'อ่างห้วยยาง', new Date(2027, 0, 15, 9)), event('other', 'หน้าหอพัก', new Date(2027, 0, 15, 9))],
+      joined: [{ member: ME, eventId: 'lake' }]
+    });
+    fixture.detectChanges();
+  };
+
+  it('shows where the user goes in the preview', () => {
+    loadPlans();
+    expect(texts('.tag')).toEqual(['ศุกร์ 09:00 อ่างห้วยยาง']);
+  });
+
+  it('can be edited when the plans cannot be loaded', () => {
+    spyOn(console, 'error');
+    http.expectOne(`${API_BASE_URL}/user`).flush([]);
+    http.expectOne(`${API_BASE_URL}/event`).flush([]);
+    http.expectOne(`${API_BASE_URL}/participant/joined`).flush(null, { status: 404, statusText: 'x' });
+    fixture.detectChanges();
+    expect(page().querySelector<HTMLInputElement>('#name')!.value).toBe('ต้น');
+    expect(texts('.preview > .campus-hint').length).toBe(1);
+  });
+
   it('shows changes in the preview and saves them with the current picture', () => {
+    loadPlans();
     fill('name', 'ต้นกล้า');
     fill('age', '20');
     expect(texts('.name')).toEqual(['ต้นกล้า 20 ปี']);
@@ -63,6 +87,7 @@ describe('ProfileComponent', () => {
   });
 
   it('says what is wrong instead of saving', () => {
+    loadPlans();
     fill('name', 'ชื่อที่ยาวเกินไปมาก');
     fill('age', '1');
     click('บันทึกโปรไฟล์');
