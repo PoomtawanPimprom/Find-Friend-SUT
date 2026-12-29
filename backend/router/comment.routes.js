@@ -98,8 +98,7 @@ router.delete('/:object_commentId', authorization, routeHandler(async (req, res)
     if (!isCurrentUser(req, comment.userId)) {
         return sendForbidden(res);
     }
-    await Comment.deleteMany({ _id: mongoose.trusted({ $in: comment.replies }) });
-    await Comment.findByIdAndDelete(_id);
+    await Comment.deleteWithReplies([comment]);
     // When it was a reply itself
     await Comment.updateMany({ replies: _id }, { $pull: { replies: _id } });
     return res.status(200).json('delete complete!');

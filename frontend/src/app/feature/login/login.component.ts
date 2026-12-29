@@ -49,7 +49,9 @@ export class LoginComponent implements OnInit {
         const { _id, userId } = response.result;
         this.session.rememberUsername(rememberMe ? username : null);
         this.session.start({ token: response.token, _id, userId, username });
-        this.openPage(this.params.get('next') || '/main');
+        const next = this.params.get('next');
+        // The session can also end while one of these is open, and there is nothing to do there now
+        this.openPage(!next || /^\/+(login|register)\b/.test(next) ? '/main' : next);
       },
       error: (error) => {
         this.saving = false;

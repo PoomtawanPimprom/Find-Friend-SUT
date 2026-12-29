@@ -3,7 +3,7 @@ interface ImageLimits {
   maxHeight?: number;
 }
 
-export const UNREADABLE_IMAGE = 'เปิดไฟล์นี้ไม่ได้ จึงยังไม่ได้ใส่รูปนี้ ลองเลือกรูปอื่น';
+export const UNREADABLE_IMAGE = 'เปิดไฟล์นี้ไม่ได้ จึงยังไม่ได้ใส่รูปนี้ ลองเลือกไฟล์ jpg, jpeg, png หรือ gif';
 
 /** Makes the chosen picture smaller and turns it into text. `failed` is called for a file that is not a picture. */
 export function handleFileChange(

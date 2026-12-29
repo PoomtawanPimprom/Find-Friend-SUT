@@ -29,6 +29,21 @@ describe('ApiService', () => {
     expect(navigate).toHaveBeenCalledOnceWith(['/login'], { queryParams: { next: '/', expired: 1 } });
   });
 
+  it('keeps the new session when a request of the old one fails late', () => {
+    let token = 'old';
+    const session = TestBed.inject(SessionService);
+    spyOnProperty(session, 'token').and.callFake(() => token);
+    const clear = spyOn(session, 'clear');
+    const navigate = spyOn(TestBed.inject(Router), 'navigate');
+    const failed = jasmine.createSpy();
+    api.get('/slow').subscribe({ error: failed });
+    token = 'new';
+    http.expectOne(() => true).flush(null, { status: 401, statusText: 'x' });
+    expect(failed).toHaveBeenCalled();
+    expect(clear).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   it('gives up on a page that never loads', () => {
     jasmine.clock().install();
     const failed = jasmine.createSpy();

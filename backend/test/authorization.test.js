@@ -303,10 +303,12 @@ test('nobody comments on an event or a comment that is gone', async () => {
 });
 
 test('deleting an event deletes its participants, comments and replies', async () => {
-    const reply = new mongoose.Types.ObjectId();
+    const [reply, lateReply, comment] = Array.from({ length: 3 }, () => new mongoose.Types.ObjectId());
     stub(Event, 'findById', { _id: ITEM, creator: ME });
     const remove = stub(Event, 'findByIdAndDelete', {});
-    stub(Comment, 'find', [{ replies: [reply] }, { replies: [] }]);
+    const find = stub(Comment, 'find', [{ _id: comment, replies: [reply] }]);
+    // Someone replied after the comments were looked up
+    const removeComment = stub(Comment, 'findByIdAndDelete', { _id: comment, replies: [reply, lateReply] });
     const failing = mock.method(Participant, 'deleteMany', async () => { throw new Error('no database'); });
     stub(Comment, 'deleteMany', {});
     assert.equal((await call('DELETE', `/event/${ITEM}`)).status, 400);
@@ -318,7 +320,9 @@ test('deleting an event deletes its participants, comments and replies', async (
     assert.equal((await call('DELETE', `/event/${ITEM}`)).status, 200);
     assert.deepEqual(participants.mock.calls[0].arguments[0], { eventId: ITEM });
     assert.deepEqual(comments.mock.calls[0].arguments[0]._id.$in, [reply]);
-    assert.deepEqual(comments.mock.calls[1].arguments[0], { eventObjId: ITEM });
+    assert.deepEqual(find.mock.calls[0].arguments[0], { eventObjId: ITEM });
+    assert.deepEqual(removeComment.mock.calls.at(-1).arguments[0], comment);
+    assert.deepEqual(comments.mock.calls[1].arguments[0]._id.$in, [reply, lateReply]);
 });
 
 test('incomplete or oversized events and comments are refused', async () => {
