@@ -1,32 +1,38 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { EventFormBase } from '../../shared/event-form.base';
 
 @Component({
     selector: 'app-event-edit',
-    templateUrl: './event-edit.component.html',
-    styleUrls: ['./event-edit.component.css'],
+    templateUrl: '../../shared/event-form.html',
+    styleUrl: '../../shared/event-form.css',
     standalone: false
 })
-export class EventEditComponent extends EventFormBase {
+export class EventEditComponent extends EventFormBase implements OnInit {
+  readonly texts = { title: 'แก้ไขกิจกรรม', submit: 'บันทึกการแก้ไข', saved: 'บันทึกแล้ว' };
+  readonly canAddAnother = false;
   private eventId: string = inject(ActivatedRoute).snapshot.paramMap.get('id') || '';
 
   override ngOnInit(): void {
     super.ngOnInit();
+    this.state = 'loading';
     this.eventService.getEventById(this.eventId).subscribe({
-      next: ({ name, location, date_time, description, image }) => {
-        this.eventForm.patchValue({ name, location, date_time, description });
-        this.imageBase64 = image;
+      next: (event) => {
+        if (!event) { // Deleted: the backend answers with null
+          this.state = 'failed';
+          return;
+        }
+        this.fillForm(event);
+        this.state = 'ready';
       },
-      error: (error) => console.error('Error fetching event data:', error)
+      error: (error) => {
+        console.error('Error fetching event data:', error);
+        this.state = 'failed';
+      }
     });
   }
 
   onSubmit(): void {
-    if (this.eventForm.valid) {
-      const request = this.eventService.updateEvent(this.eventId, this.buildEvent(this.eventId, this.eventId));
-      this.save(request, 'แก้ไขข้อมูลสำเร็จ', 'Error updating event:');
-    }
+    this.save(() => this.eventService.updateEvent(this.eventId, this.buildEvent(this.eventId, this.eventId)));
   }
-
 }

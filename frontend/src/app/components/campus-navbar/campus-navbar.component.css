@@ -1,0 +1,96 @@
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  padding: 12px var(--gutter);
+  background: #fff;
+}
+
+a {
+  color: inherit;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 22px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+nav {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+nav a,
+.account a,
+.account button {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+nav a:hover,
+.account a:hover,
+.account button:hover {
+  text-decoration: underline;
+}
+
+nav a.active {
+  background: var(--land);
+}
+
+.account {
+  display: flex;
+}
+
+.notice {
+  position: fixed;
+  z-index: 10;
+  top: 16px;
+  left: 50%;
+  margin: 0;
+  padding: 12px 20px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 600;
+  transform: translateX(-50%);
+}
+
+@media (max-width: 1100px) {
+  nav {
+    order: 1;
+    flex: 1 0 100%;
+    overflow-x: auto;
+  }
+
+  .account {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 720px) {
+  .create {
+    order: 2;
+    width: 100%;
+  }
+
+  .account a,
+  .account button {
+    padding: 0 6px;
+    font-size: 14px;
+  }
+}
