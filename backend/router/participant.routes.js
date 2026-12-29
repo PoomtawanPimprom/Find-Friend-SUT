@@ -64,4 +64,12 @@ router.get("/count/:objectId", authorization, routeHandler(async (req, res) => {
   return res.status(200).json({ count });
 }, errorObject(500)));
 
+// GET name and image of everyone who joined an event
+router.get("/event/:objectId", authorization, routeHandler(async (req, res) => {
+  const participants = await Participant.find({ eventId: req.params.objectId, status: "เข้าร่วม" })
+    .populate("member", "name image");
+  // A participant whose account is gone populates as null
+  return res.status(200).json(participants.map(({ member }) => member).filter(Boolean));
+}, errorObject(500)));
+
 module.exports = router;

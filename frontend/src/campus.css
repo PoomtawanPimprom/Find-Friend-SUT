@@ -1,0 +1,142 @@
+/* Look shared by the pages with the campus-map design: put class="campus" on the page's root element. */
+.campus {
+  --ink: #12382b;
+  --accent: #bf3f0a;
+  --land: #cfe5bc;
+  --error: #a3122a;
+  --gutter: clamp(16px, 2.6vw, 32px);
+
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: #fff;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+/* styles.css sets the font and weight of every element, so inheritance has to be restored */
+.campus,
+.campus * {
+  font-family: "K2D", "Kanit", sans-serif;
+}
+
+.campus * {
+  font-weight: inherit;
+}
+
+.campus b {
+  font-weight: 700;
+}
+
+.campus :focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.campus h1 {
+  margin: 0;
+  font-size: clamp(28px, 3vw, 38px);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.campus p {
+  margin: 0;
+}
+
+.campus-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1.5px solid var(--accent);
+  border-radius: 10px;
+  background: var(--accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.campus .campus-button {
+  color: #fff;
+  font-weight: 700;
+}
+
+.campus .campus-button:hover {
+  text-decoration: underline;
+}
+
+.campus .campus-button.secondary {
+  border-color: var(--ink);
+  background: #fff;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.campus .campus-button:disabled {
+  opacity: .6;
+}
+
+/* Seven coloured days across the top */
+.campus-week {
+  overflow-x: auto;
+}
+
+.campus-week-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(150px, 1fr));
+}
+
+.campus-week-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.campus .campus-week-nav button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid var(--ink);
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font-weight: 600;
+}
+
+.campus .campus-week-nav button:disabled {
+  opacity: .45;
+}
+
+/* Text on one side, map on the other */
+.campus-split {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+}
+
+.campus-panel {
+  display: flex;
+  flex: 1 1 360px;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  padding: 24px var(--gutter) 32px;
+}
+
+.campus-map-side {
+  display: flex;
+  flex: 999 1 620px;
+  align-items: flex-end;
+  min-width: 0;
+  overflow: clip;
+  background: var(--land);
+}
+
+@media (max-width: 720px) {
+  .campus-panel,
+  .campus-map-side {
+    flex: 1 0 100%;
+  }
+}

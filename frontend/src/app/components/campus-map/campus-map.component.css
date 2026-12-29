@@ -1,0 +1,96 @@
+/* The map stays in sight beside a long form. It keeps to the bottom, where the reservoir and the road run off the edge. */
+:host {
+  position: sticky;
+  bottom: 0;
+  flex: 1;
+  min-width: 0;
+}
+
+.map {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 900 / 830;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.pin {
+  position: absolute;
+  z-index: 1;
+  width: max-content;
+  padding: 0 0 12px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  transform: translate(-50%, -100%);
+  filter: drop-shadow(0 3px 0 rgba(18, 56, 43, .3));
+}
+
+.pin::after {
+  content: "";
+  position: absolute;
+  bottom: 1px;
+  left: calc(50% - 10px);
+  border: 10px solid transparent;
+  border-top: 12px solid #fff;
+  border-bottom: 0;
+}
+
+.label {
+  display: block;
+  padding: 7px 12px 8px;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: left;
+}
+
+.pin.selected {
+  z-index: 2;
+  color: #fff;
+}
+
+.pin.selected .label {
+  background: var(--accent);
+}
+
+.pin.selected::after {
+  border-top-color: var(--accent);
+}
+
+.chips {
+  display: flex;
+  gap: 4px;
+  margin-top: 3px;
+}
+
+.chip {
+  padding: 1px 7px;
+  border-radius: 6px;
+  color: var(--ink);
+  font-size: 14px;
+}
+
+@media (max-width: 720px) {
+  .label {
+    max-width: 124px;
+    padding: 5px 8px;
+    font-size: 13px;
+  }
+
+  .chips {
+    flex-wrap: wrap;
+  }
+
+  .chip {
+    padding: 0 5px;
+    font-size: 13px;
+  }
+}

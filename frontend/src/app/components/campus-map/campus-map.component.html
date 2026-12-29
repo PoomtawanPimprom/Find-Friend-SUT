@@ -1,0 +1,27 @@
+<div class="map">
+  <img class="layer" src="campus/ground.svg" alt="">
+  <svg class="layer" [attr.viewBox]="viewBox" aria-hidden="true">
+    @for (area of areas; track $index) {
+      <ellipse [attr.cx]="area.x" [attr.cy]="area.y" [attr.rx]="area.rx" [attr.ry]="area.ry"
+        [attr.fill]="area.color" stroke="#fff" stroke-width="5" />
+    }
+  </svg>
+  <img class="layer" src="campus/places.svg" alt="">
+
+  @for (pin of pins; track pin.place.id) {
+    <button type="button" class="pin" [class.selected]="pin.selected" [attr.aria-pressed]="pin.selected"
+      [style.left.%]="pin.place.pin.x / size.width * 100" [style.top.%]="pin.place.pin.y / size.height * 100"
+      (click)="pinSelect.emit(pin.place)">
+      <span class="label">
+        {{ pin.place.name }}
+        @if (pin.chips.length) {
+          <span class="chips">
+            @for (chip of pin.chips; track $index) {
+              <span class="chip" [style.background]="chip.color">{{ chip.text }}</span>
+            }
+          </span>
+        }
+      </span>
+    </button>
+  }
+</div>

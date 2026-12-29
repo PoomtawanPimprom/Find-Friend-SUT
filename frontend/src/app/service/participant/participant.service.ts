@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Participant } from '../../interfaces/participant.model';
+import { EventMember, Participant } from '../../interfaces/participant.model';
 import { ApiService } from '../api/api.service';
 
 @Injectable({
@@ -12,6 +12,10 @@ export class ParticipantService {
 
   getParticipantCount(eventObjectId: string): Observable<{ count: number }> {
     return this.api.get<{ count: number }>(`/participant/count/${eventObjectId}`);
+  }
+
+  getEventMembers(eventObjectId: string): Observable<EventMember[]> {
+    return this.api.get<EventMember[]>(`/participant/event/${eventObjectId}`);
   }
 
   getParticipantStatus(member: string, eventObjectId: string): Observable<Participant> {

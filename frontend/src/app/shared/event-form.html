@@ -1,0 +1,145 @@
+<div class="campus">
+  <app-campus-navbar />
+
+  @if (state === 'ready') {
+    <section class="campus-week" aria-label="เลือกวันนัด">
+      <div class="campus-week-days">
+        @for (day of days; track day.key) {
+          <button type="button" class="day" [appKeepInView]="day.key === selectedDay?.key"
+            [class.selected]="day.key === selectedDay?.key"
+            [attr.aria-pressed]="day.key === selectedDay?.key" [disabled]="day.isPast"
+            [style.background]="day.color" (click)="selectDay(day)">
+            <span class="day-name">{{ day.name }} <span>{{ day.dateLabel }}{{ day.isToday ? ' วันนี้' : '' }}</span></span>
+            @for (event of day.events; track event.id) {
+              <span class="event">{{ event.label }}</span>
+            }
+            @if (day.hiddenCount) {
+              <span class="event">+ อีก {{ day.hiddenCount }} กิจกรรม</span>
+            }
+          </button>
+        }
+      </div>
+    </section>
+  }
+
+  <main class="campus-split">
+    <section class="campus-panel">
+      @switch (state) {
+        @case ('loading') {
+          <p>กำลังโหลดกิจกรรม</p>
+        }
+        @case ('failed') {
+          <h1>โหลดกิจกรรมไม่สำเร็จ</h1>
+          <p>กิจกรรมนี้อาจถูกลบไปแล้ว หรืออินเทอร์เน็ตมีปัญหา</p>
+          <a class="campus-button secondary" routerLink="/event/myevent">ไปที่กิจกรรมของฉัน</a>
+        }
+        @case ('saved') {
+          <div class="saved" role="status">
+            <h1>{{ texts.saved }}</h1>
+            <div class="summary" [style.background]="selectedDay?.color">
+              <p><b>{{ selectedDay?.name }} {{ selectedDay?.dateLabel }} {{ eventForm.value.time }} น.</b></p>
+              <p class="summary-name">{{ eventForm.value.name }}</p>
+              <p>{{ location }}</p>
+            </div>
+            <p>เพื่อนในมอเห็นกิจกรรมนี้แล้ว แก้ไขหรือลบได้ที่กิจกรรมของฉัน</p>
+          </div>
+          <a class="campus-button" routerLink="/main" [queryParams]="{ date: selectedDay?.key }">ดูบนแผนที่กิจกรรม</a>
+          <a class="campus-button secondary" routerLink="/event/myevent">ไปที่กิจกรรมของฉัน</a>
+          @if (canAddAnother) {
+            <button type="button" class="campus-button secondary" (click)="onAddAnother()">ปักหมุดอีกกิจกรรม</button>
+          }
+        }
+        @default {
+          <div>
+            <h1>{{ texts.title }}</h1>
+            <p>เลือกวันจากแถบด้านบน แล้วแตะที่นัดเจอบนแผนที่</p>
+          </div>
+          <div class="campus-week-nav" role="group" aria-label="เปลี่ยนสัปดาห์">
+            <button type="button" [disabled]="isCurrentWeek" (click)="changeWeek(-1)">ก่อนหน้า</button>
+            <button type="button" (click)="changeWeek(1)">ถัดไป</button>
+            <span>{{ weekLabel }}</span>
+          </div>
+
+          <form [formGroup]="eventForm" (ngSubmit)="onSubmit()" novalidate>
+            <div class="field">
+              <label for="name">ชื่อกิจกรรม</label>
+              <input id="name" type="text" formControlName="name" aria-describedby="name-error"
+                [attr.aria-invalid]="!!errorOf('name')">
+              <p class="error" id="name-error" aria-live="polite">{{ errorOf('name') }}</p>
+            </div>
+
+            <div class="when">
+              <div class="field">
+                <label for="date">วันนัด</label>
+                <input id="date" type="date" formControlName="date" [min]="today" aria-describedby="date-error"
+                  [attr.aria-invalid]="!!errorOf('date')" [style.background]="selectedDay?.color">
+                <p class="error" id="date-error" aria-live="polite">{{ errorOf('date') }}</p>
+              </div>
+              <div class="field">
+                <label for="time">เวลา</label>
+                <input id="time" type="time" formControlName="time" aria-describedby="time-error"
+                  [attr.aria-invalid]="!!errorOf('time')">
+                <p class="error" id="time-error" aria-live="polite">{{ errorOf('time') }}</p>
+              </div>
+            </div>
+
+            <div class="field" role="group" aria-labelledby="place-label">
+              <span class="label" id="place-label">เจอกันที่ไหน</span>
+              <div class="places">
+                @for (place of places; track place.id) {
+                  <button type="button" [class.selected]="eventForm.value.place === place.id"
+                    [attr.aria-pressed]="eventForm.value.place === place.id"
+                    (click)="selectPlace(place.id)">{{ place.name }}</button>
+                }
+                <button type="button" [class.selected]="eventForm.value.place === otherPlace"
+                  [attr.aria-pressed]="eventForm.value.place === otherPlace"
+                  (click)="selectPlace(otherPlace)">ที่อื่น</button>
+              </div>
+              <p class="error" aria-live="polite">{{ errorOf('place') }}</p>
+            </div>
+
+            @if (eventForm.value.place === otherPlace) {
+              <div class="field">
+                <label for="other-place">ชื่อสถานที่</label>
+                <span class="hint" id="other-place-hint">ที่อื่นจะขึ้นในแถบวัน แต่ไม่มีหมุดบนแผนที่</span>
+                <input id="other-place" type="text" formControlName="otherPlace"
+                  aria-describedby="other-place-hint other-place-error" [attr.aria-invalid]="!!errorOf('otherPlace')">
+                <p class="error" id="other-place-error" aria-live="polite">{{ errorOf('otherPlace') }}</p>
+              </div>
+            }
+
+            <div class="field">
+              <label for="description">ทำอะไรกัน</label>
+              <textarea id="description" rows="3" formControlName="description"
+                aria-describedby="description-left description-error"
+                [attr.aria-invalid]="!!errorOf('description')"></textarea>
+              <span class="hint left" id="description-left">{{ charactersLeft }}</span>
+              <p class="error" id="description-error" aria-live="polite">{{ errorOf('description') }}</p>
+            </div>
+
+            <div class="field">
+              <label for="image">รูปกิจกรรม (ไม่ใส่ก็ได้)</label>
+              @if (imageBase64) {
+                <img class="preview" [src]="imageBase64" alt="รูปกิจกรรมที่เลือกไว้">
+              }
+              <input id="image" type="file" accept=".jpg,.jpeg,.png,.gif" formControlName="image"
+                aria-describedby="image-error" (change)="onFileChange($event)">
+              <p class="error" id="image-error" aria-live="polite">{{ errorOf('image') }}</p>
+            </div>
+
+            @if (saveFailed) {
+              <p class="error" role="alert">บันทึกไม่สำเร็จ ข้อมูลที่กรอกยังอยู่ ลองกดอีกครั้ง</p>
+            }
+            <button type="submit" class="campus-button submit" [disabled]="saving">
+              {{ saving ? 'กำลังบันทึก' : texts.submit }}
+            </button>
+          </form>
+        }
+      }
+    </section>
+
+    <section class="campus-map-side" [attr.inert]="state === 'ready' ? null : ''" aria-label="เลือกสถานที่บนแผนที่">
+      <app-campus-map [pins]="pins" [highlights]="highlights" (pinSelect)="selectPlace($event.id)" />
+    </section>
+  </main>
+</div>

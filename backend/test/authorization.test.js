@@ -50,7 +50,7 @@ const PROTECTED_ROUTES = [
     ['GET', `/friend/${ITEM}`], ['GET', `/friend/imfor/${ME}`], ['GET', `/friend/accepted/${ME}`],
     ['GET', `/friend/pending/${ME}`], ['GET', `/friend/all/${ME}`],
     ['PUT', '/friend/updateFriendAccepted'], ['DELETE', `/friend/deleteFriend/${ME}/${OTHER}`],
-    ['PUT', `/event/${ITEM}`], ['DELETE', `/event/${ITEM}`],
+    ['PUT', `/event/${ITEM}`], ['DELETE', `/event/${ITEM}`], ['GET', `/participant/event/${ITEM}`],
     ['PUT', `/comment/edit/${ITEM}`], ['DELETE', `/comment/${ITEM}`],
 ];
 for (const [method, path] of PROTECTED_ROUTES) {
@@ -211,4 +211,11 @@ test('users cannot befriend themselves, however the id is written', async () => 
         assert.equal((await call('POST', '/user/addFriend', { body: { userId1, userId2: ME } })).status, 400);
     }
     assert.equal(save.mock.callCount(), 0);
+});
+
+test('the participants of an event show only their name and image', async () => {
+    const find = stub(Participant, 'find', [{ member: { _id: ME, name: 'x', image: 'y' } }, { member: null }]);
+    const { status, body } = await call('GET', `/participant/event/${ITEM}`);
+    assert.deepEqual([status, body], [200, [{ _id: ME, name: 'x', image: 'y' }]]);
+    assert.equal(find.mock.calls[0].arguments[0].eventId, ITEM);
 });

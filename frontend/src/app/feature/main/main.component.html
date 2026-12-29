@@ -1,43 +1,93 @@
-<app-navbar />
-<div class="container-fluid">
-    <div class="row">
-        <div id="carouselExampleControls" class="carousel slide" data-ride="carousel">
-            <div class="carousel-inner">
-                <div class="carousel-item active">
-                    <img src="https://elearning2.sut.ac.th/pluginfile.php/1/theme_suranaree/night_mainbgimg/1722512027/night_bg_sut_lg.jpg"
-                        class="d-block w-100" alt="...">
-                    <div class="content">
-                        <h1 style="font-size: 5rem; margin-bottom: 20px;">หาเพื่อน มทส.</h1>
-                        <p style="font-size: 1.3rem;">ระบบที่ช่วยให้นักศึกษา มทส. ค้นหาเพื่อนใหม่และเข้าร่วม
-                            กิจกรรมที่ตรงกับความสนใจ ผู้ใช้งานสามารถลงข้อมูลส่วนตัว
-                            เพื่อหาเพื่อนที่มีความสนใจคล้ายกัน หรือเลือกค้นหากิจกรรม
-                            เพื่อเข้าร่วม ระบบนี้ถูกออกแบบมาเพื่อเสริมสร้างความสัมพันธ์
-                            และการมีส่วนร่วมในชุมชนนักศึกษาอย่างมีประสิทธิภาพ</p>
-                    </div>
-                </div>
-                <div class="carousel-item">
-                    <img src="https://elearning2.sut.ac.th/pluginfile.php/1/theme_suranaree/mainbgimg/1722512027/E_learing%20art_completed.jpg"
-                        class="d-block w-100" alt="...">
-                    <div class="content">
-                        <h1 style="font-size: 5rem; margin-bottom: 20px;">หาเพื่อน มทส.</h1>
-                        <p style="font-size: 1.3rem;">ระบบที่ช่วยให้นักศึกษา มทส. ค้นหาเพื่อนใหม่และเข้าร่วม
-                            กิจกรรมที่ตรงกับความสนใจ ผู้ใช้งานสามารถลงข้อมูลส่วนตัว
-                            เพื่อหาเพื่อนที่มีความสนใจคล้ายกัน หรือเลือกค้นหากิจกรรม
-                            เพื่อเข้าร่วม ระบบนี้ถูกออกแบบมาเพื่อเสริมสร้างความสัมพันธ์
-                            และการมีส่วนร่วมในชุมชนนักศึกษาอย่างมีประสิทธิภาพ</p>
-                    </div>
-                </div>
-            </div>
-            <button class="carousel-control-prev" type="button" data-target="#carouselExampleControls"
-                data-slide="prev">
-                <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-                <span class="sr-only">Previous</span>
+<div class="campus">
+  <app-campus-navbar />
+
+  <section class="campus-week" aria-label="กิจกรรมในสัปดาห์">
+    <div class="campus-week-days">
+      @for (day of days; track day.key) {
+        <div class="day" [appKeepInView]="day.selected" [class.selected]="day.selected" [style.background]="day.color">
+          <button type="button" class="day-name" [attr.aria-pressed]="day.selected" (click)="selectDay(day)">
+            {{ day.name }} <span>{{ day.dateLabel }}{{ day.isToday ? ' วันนี้' : '' }}</span>
+          </button>
+          @for (item of day.events; track item.event._id) {
+            <button type="button" class="event" [class.selected]="isShown(item)" [attr.aria-pressed]="isShown(item)"
+              (click)="selectEvent(item)">
+              <b>{{ item.time }}</b><span>{{ item.event.name }}</span>
             </button>
-            <button class="carousel-control-next" type="button" data-target="#carouselExampleControls"
-                data-slide="next">
-                <span class="carousel-control-next-icon" aria-hidden="true"></span>
-                <span class="sr-only">Next</span>
-            </button>
+          }
+          @if (day.hiddenCount) {
+            <button type="button" class="more" (click)="selectDay(day)">+ อีก {{ day.hiddenCount }} กิจกรรม</button>
+          }
+          @if (state === 'ready' && !day.events.length && !day.isPast) {
+            <a class="free" routerLink="/event/myevent/create" [queryParams]="{ date: day.key }">ยังว่าง ชวนเพื่อนเลย</a>
+          }
         </div>
+      }
     </div>
+  </section>
+
+  <main class="campus-split">
+    <section class="campus-panel" aria-live="polite">
+      <div>
+        <h1>{{ isCurrentWeek ? 'สัปดาห์นี้ไปไหนกันดี' : 'ไปไหนกันดี' }}</h1>
+        <p>เลือกวันจากแถบด้านบน หรือเลือกที่บนแผนที่</p>
+      </div>
+      <div class="campus-week-nav" role="group" aria-label="เปลี่ยนสัปดาห์">
+        <button type="button" (click)="changeWeek(-1)">ก่อนหน้า</button>
+        <button type="button" [disabled]="isCurrentWeek" (click)="showCurrentWeek()">สัปดาห์นี้</button>
+        <button type="button" (click)="changeWeek(1)">ถัดไป</button>
+        <span>{{ weekLabel }}</span>
+      </div>
+
+      @switch (state) {
+        @case ('loading') {
+          <p>กำลังโหลดกิจกรรม</p>
+        }
+        @case ('failed') {
+          <p class="error" role="alert">โหลดกิจกรรมไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง</p>
+          <button type="button" class="campus-button secondary" (click)="loadEvents()">โหลดอีกครั้ง</button>
+        }
+        @default {
+          <h2>{{ heading }}</h2>
+          @for (item of shown; track item.event._id) {
+            <article>
+              <span class="when" [style.background]="item.day.color">
+                {{ item.day.name }} {{ item.day.dateLabel }} {{ item.time }} น.
+              </span>
+              <h3>{{ item.event.name }}</h3>
+              <p class="place">{{ item.event.location }}{{ item.place ? '' : ' (ไม่มีหมุดบนแผนที่)' }}</p>
+              <p>{{ item.event.description }}</p>
+              <div class="members">
+                @if (faces(item).length) {
+                  <div class="faces">
+                    @for (member of faces(item); track $index) {
+                      <img [src]="member.image" alt="">
+                    }
+                  </div>
+                }
+                <span>{{ membersLabel(item) }}</span>
+              </div>
+              @if (item.isMine) {
+                <a class="campus-button secondary" routerLink="/event/myevent">จัดการกิจกรรมที่ฉันชวน</a>
+              } @else if (item.hasStarted) {
+                <p><b>กิจกรรมนี้เริ่มไปแล้ว</b></p>
+              } @else {
+                <button type="button" class="campus-button" [class.secondary]="hasJoined(item)"
+                  [disabled]="savingEventId === item.event._id || !members[item.event._id]" (click)="toggleJoin(item)">
+                  {{ hasJoined(item) ? 'ยกเลิกการเข้าร่วม' : 'ไปด้วย' }}
+                </button>
+              }
+              @if (joinError === item.event._id) {
+                <p class="error" role="alert">บันทึกไม่สำเร็จ ลองอีกครั้ง</p>
+              }
+              <a class="detail" [routerLink]="['/event/info', item.event._id]">ดูรายละเอียดและความคิดเห็น</a>
+            </article>
+          }
+        }
+      }
+    </section>
+
+    <section class="campus-map-side" aria-label="แผนที่กิจกรรม">
+      <app-campus-map [pins]="pins" [highlights]="highlights" (pinSelect)="selectPlace($event)" />
+    </section>
+  </main>
 </div>

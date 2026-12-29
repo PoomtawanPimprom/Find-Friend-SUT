@@ -1,13 +1,11 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Event } from '../../interfaces/event.model';
-import { Participant } from '../../interfaces/participant.model';
+import { JOINED_STATUS, Participant } from '../../interfaces/participant.model';
 import { EventService } from '../../service/event/event.service';
 import { ParticipantService } from '../../service/participant/participant.service';
 import { SessionService } from '../../service/session/session.service';
 import { AlertState } from '../../shared/alert-state';
-
-const JOINED_STATUS = 'เข้าร่วม';
 
 @Component({
     selector: 'app-event-info',
