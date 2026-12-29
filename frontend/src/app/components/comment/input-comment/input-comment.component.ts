@@ -1,5 +1,5 @@
 import { Component, inject, OnInit } from '@angular/core';
-import { FormBuilder, FormControl, Validators } from '@angular/forms';
+import { FormBuilder, FormControl } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { Observable } from 'rxjs';
 import { CustomValidators } from '../../../customs/customValidators';
@@ -29,10 +29,11 @@ export class InputCommentComponent implements OnInit {
   /** The one comment that is being answered, edited or deleted. */
   open?: { action: 'reply' | 'edit' | 'delete'; id: string };
 
+  state: 'loading' | 'ready' | 'failed' = 'loading';
   comments: commentInterface[] = [];
   saving = false;
-  /** Where saving went wrong. */
-  failed?: 'new' | 'open';
+  /** Where and why saving went wrong. */
+  failed?: { part: 'new' | 'open'; text: string };
 
   ngOnInit(): void {
     this.fetchComments();
@@ -104,21 +105,31 @@ export class InputCommentComponent implements OnInit {
       error: (error) => {
         console.error('Error saving comment:', error);
         this.saving = false;
-        this.failed = part;
+        this.failed = {
+          part,
+          text: error.status !== 404 ? 'บันทึกไม่สำเร็จ ลองอีกครั้ง'
+            : part === 'new' ? 'กิจกรรมนี้ถูกลบไปแล้ว' : 'ความคิดเห็นนี้ถูกลบไปแล้ว'
+        };
       }
     });
   }
 
-  private fetchComments(): void {
+  fetchComments(): void {
     this.commentService.getCommentByEventObjectId(this.eventObjectId).subscribe({
-      next: (comments) => this.comments = comments,
-      error: (error) => console.error('Error fetching comments:', error)
+      next: (comments) => {
+        this.comments = comments;
+        this.state = 'ready';
+      },
+      error: (error) => {
+        console.error('Error fetching comments:', error);
+        this.state = 'failed';
+      }
     });
   }
 
   private commentControl(): FormControl<string> {
     return this.fb.nonNullable.control('', [
-      Validators.required,
+      CustomValidators.requiredText,
       CustomValidators.forbiddenWords(FORBIDDEN_WORDS),
       CustomValidators.maxLength(MAX_COMMENT_LENGTH)
     ]);

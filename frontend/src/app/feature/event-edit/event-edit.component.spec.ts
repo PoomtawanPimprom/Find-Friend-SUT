@@ -4,6 +4,7 @@ import { ActivatedRoute, convertToParamMap } from '@angular/router';
 
 import { testingConfig } from '../../../testing/testing-config';
 import { API_BASE_URL } from '../../config/api.config';
+import { SessionService } from '../../service/session/session.service';
 import { EventEditComponent } from './event-edit.component';
 
 const URL = `${API_BASE_URL}/event/abc`;
@@ -23,6 +24,7 @@ describe('EventEditComponent', () => {
       ],
       declarations: [EventEditComponent]
     }).compileComponents();
+    spyOnProperty(TestBed.inject(SessionService), 'userObjectId').and.returnValue('me');
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(EventEditComponent);
     component = fixture.componentInstance;
@@ -75,6 +77,12 @@ describe('EventEditComponent', () => {
     expect(component.eventForm.value).toEqual(jasmine.objectContaining({
       name: 'x', description: '', date: '', time: '', place: 'other', otherPlace: ''
     }));
+  });
+
+  it('does not show a form for an event of someone else', () => {
+    http.expectOne(URL).flush({ _id: 'abc', name: 'x', creator: 'someone' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('form')).toBeNull();
   });
 
   it('does not show a form for an event that is gone', () => {

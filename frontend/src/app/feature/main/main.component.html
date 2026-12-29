@@ -65,14 +65,25 @@
                 <a class="campus-button secondary" routerLink="/event/myevent">จัดการกิจกรรมที่ฉันชวน</a>
               } @else if (item.hasStarted) {
                 <p><b>กิจกรรมนี้เริ่มไปแล้ว</b></p>
+              } @else if (askingId === item.event._id) {
+                <div class="campus-confirm" role="alert">
+                  <p>ไม่ไป “{{ item.event.name }}” แล้วใช่ไหม</p>
+                  <div class="campus-actions">
+                    <button type="button" class="campus-button danger" [disabled]="!!savingEventId"
+                      (click)="toggleJoin(item)">ยกเลิกการเข้าร่วม</button>
+                    <button type="button" class="campus-button secondary" [disabled]="!!savingEventId"
+                      (click)="askingId = ''">เก็บไว้</button>
+                  </div>
+                </div>
               } @else {
                 <button type="button" class="campus-button" [class.secondary]="hasJoined(item)"
-                  [disabled]="savingEventId === item.event._id || !members[item.event._id]" (click)="toggleJoin(item)">
+                  [disabled]="!!savingEventId || !members[item.event._id]"
+                  (click)="hasJoined(item) ? askingId = item.event._id : toggleJoin(item)">
                   {{ hasJoined(item) ? 'ยกเลิกการเข้าร่วม' : 'ไปด้วย' }}
                 </button>
               }
-              @if (joinError === item.event._id) {
-                <p class="campus-error" role="alert">บันทึกไม่สำเร็จ ลองอีกครั้ง</p>
+              @if (joinError?.eventId === item.event._id) {
+                <p class="campus-error" role="alert">{{ joinError?.text }}</p>
               }
               <a class="detail" [routerLink]="['/event/info', item.event._id]">ดูรายละเอียดและความคิดเห็น</a>
             </article>

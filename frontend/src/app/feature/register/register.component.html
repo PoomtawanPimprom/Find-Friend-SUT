@@ -17,7 +17,7 @@
         <input id="username" type="text" autocomplete="username" autocapitalize="none" formControlName="username"
           aria-describedby="username-hint username-error" [attr.aria-invalid]="submitted && form.controls.username.invalid">
         <p class="campus-error" id="username-error" aria-live="polite">{{
-          submitted && form.controls.username.invalid ? 'ใส่ชื่อผู้ใช้' : '' }}</p>
+          submitted && form.controls.username.invalid ? 'ใส่ชื่อผู้ใช้ 1 ถึง 30 ตัวอักษร' : '' }}</p>
       </div>
       <div class="campus-field">
         <label for="email">อีเมล</label>
@@ -28,7 +28,7 @@
           submitted && form.controls.email.invalid ? 'ใส่อีเมลแบบ name@example.com' : '' }}</p>
       </div>
       <app-password-field [control]="form.controls.password" autocomplete="new-password"
-        [error]="submitted && form.controls.password.invalid ? 'ใส่รหัสผ่าน' : ''" />
+        [error]="passwordError" />
       @if (error) {
         <p class="campus-error" role="alert">{{ error }}</p>
       }

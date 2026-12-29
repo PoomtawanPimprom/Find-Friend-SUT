@@ -7,4 +7,6 @@ const participantSchema = new mongoose.Schema({
     eventId: { type: Schema.Types.ObjectId, ref: 'Event' },
     status: String,
 }, { collection: 'participant' });
+// Not unique: older data can hold the same person twice
+participantSchema.index({ eventId: 1, member: 1 });
 module.exports = mongoose.model("Participant", participantSchema);

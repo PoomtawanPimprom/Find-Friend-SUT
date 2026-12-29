@@ -30,7 +30,8 @@ export class AuthenticationService {
 
   private decodeToken(token: string): any {
     try {
-      const payload = token.split('.')[1];
+      // Tokens are written in base64url, which atob does not know. Thai usernames need the difference.
+      const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
       return JSON.parse(atob(payload));
     } catch (error) {
       return null;

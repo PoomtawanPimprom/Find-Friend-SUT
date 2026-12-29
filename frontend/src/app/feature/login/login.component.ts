@@ -1,6 +1,6 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AuthenticationService } from '../../service/authentication/authentication.service';
 import { SessionService } from '../../service/session/session.service';
 
@@ -14,6 +14,7 @@ export class LoginComponent implements OnInit {
   private authService = inject(AuthenticationService);
   private session = inject(SessionService);
   private router = inject(Router);
+  private params = inject(ActivatedRoute).snapshot.queryParamMap;
 
   readonly form = inject(FormBuilder).nonNullable.group({
     username: ['', Validators.required],
@@ -22,6 +23,7 @@ export class LoginComponent implements OnInit {
   });
   submitted = false;
   saving = false;
+  readonly expired = this.params.has('expired');
   /** Why signing in did not work. */
   error = '';
 
@@ -47,14 +49,25 @@ export class LoginComponent implements OnInit {
         const { _id, userId } = response.result;
         this.session.rememberUsername(rememberMe ? username : null);
         this.session.start({ token: response.token, _id, userId, username });
-        this.router.navigate(['/main']);
+        this.openPage(this.params.get('next') || '/main');
       },
       error: (error) => {
         this.saving = false;
         this.error = error.status === 404
           ? 'ไม่พบชื่อผู้ใช้นี้ ตรวจตัวสะกดหรือสมัครสมาชิกใหม่'
+          : error.status === 429 ? error.error?.message
           : 'เข้าสู่ระบบไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง';
       }
     });
+  }
+
+  /** Always a page of this site: the router does not leave it. */
+  private async openPage(url: string): Promise<void> {
+    try {
+      await this.router.navigateByUrl(url);
+    } catch {
+      // A broken link, to a page that does not exist
+      await this.router.navigateByUrl('/main');
+    }
   }
 }

@@ -1,6 +1,11 @@
 import { AbstractControl, ValidationErrors } from '@angular/forms';
 
 export class CustomValidators {
+  /** Like `Validators.required`, but spaces alone do not count. */
+  static requiredText(control: AbstractControl): ValidationErrors | null {
+    return control.value?.trim() ? null : { required: true };
+  }
+
   static forbiddenWords(forbiddenWords: string[]): (control: AbstractControl) => ValidationErrors | null {
     return (control: AbstractControl): ValidationErrors | null => {
       if (!control.value) return null;
@@ -13,6 +18,11 @@ export class CustomValidators {
     return (control: AbstractControl): ValidationErrors | null => {
       return control.value && control.value.length > max ? { maxLength: true } : null;
     };
+  }
+
+  /** Passwords are limited in bytes: a Thai letter takes 3. */
+  static maxBytes(max: number): (control: AbstractControl) => ValidationErrors | null {
+    return ({ value }) => new TextEncoder().encode(value ?? '').length > max ? { maxBytes: true } : null;
   }
 
   static notPastDate(control: AbstractControl): ValidationErrors | null {

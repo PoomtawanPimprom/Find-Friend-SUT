@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
+import { CustomValidators } from '../../customs/customValidators';
 import { AuthenticationService } from '../../service/authentication/authentication.service';
 
 @Component({
@@ -13,15 +14,23 @@ export class RegisterComponent {
   private authService = inject(AuthenticationService);
 
   readonly form = inject(FormBuilder).nonNullable.group({
-    username: ['', Validators.required],
+    username: ['', [CustomValidators.requiredText, CustomValidators.maxLength(30)]],
     email: ['', [Validators.required, Validators.email]],
-    password: ['', Validators.required]
+    password: ['', [Validators.required, Validators.minLength(8), CustomValidators.maxBytes(72)]]
   });
   submitted = false;
   saving = false;
   done = false;
   /** Why signing up did not work. */
   error = '';
+
+  get passwordError(): string {
+    const { password } = this.form.controls;
+    if (!this.submitted || password.valid) return '';
+    return password.hasError('maxBytes')
+      ? 'รหัสผ่านยาวได้ไม่เกิน 72 ตัวอักษร ถ้าเป็นภาษาไทยไม่เกิน 24 ตัวอักษร'
+      : 'ใส่รหัสผ่านอย่างน้อย 8 ตัวอักษร';
+  }
 
   onSubmit(): void {
     this.submitted = true;

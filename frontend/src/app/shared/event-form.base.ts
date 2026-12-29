@@ -5,7 +5,7 @@ import { MapPin } from '../components/campus-map/campus-map.component';
 import { MapHighlight } from '../components/campus-picture/campus-picture.component';
 import { CustomValidators } from '../customs/customValidators';
 import { FORBIDDEN_WORDS } from '../customs/forbiddenWords';
-import { handleFileChange } from '../customs/imageUtils';
+import { handleFileChange, UNREADABLE_IMAGE } from '../customs/imageUtils';
 import { Event } from '../interfaces/event.model';
 import { EventService } from '../service/event/event.service';
 import { SessionService } from '../service/session/session.service';
@@ -15,11 +15,16 @@ import { addDays, buildWeek, parseDateKey, startOfWeek, toDateKey, toTimeLabel, 
 /** Value of the `place` control for a place that is not on the map. */
 export const OTHER_PLACE = 'other';
 export const DESCRIPTION_MAX_LENGTH = 200;
+const NAME_MAX_LENGTH = 100;
 const LOCATION_MAX_LENGTH = 50;
 const EVENTS_PER_DAY = 3;
 
 const ERROR_MESSAGES: Record<string, Record<string, string>> = {
-  name: { required: 'ใส่ชื่อกิจกรรมก่อน', forbiddenWords: 'ชื่อกิจกรรมมีคำหยาบ ลองเปลี่ยนคำ' },
+  name: {
+    required: 'ใส่ชื่อกิจกรรมก่อน',
+    forbiddenWords: 'ชื่อกิจกรรมมีคำหยาบ ลองเปลี่ยนคำ',
+    maxLength: `ชื่อกิจกรรมยาวได้ไม่เกิน ${NAME_MAX_LENGTH} ตัวอักษร`
+  },
   date: { required: 'เลือกวันนัด' },
   time: { required: 'เลือกเวลานัด' },
   place: { required: 'แตะสถานที่บนแผนที่ หรือเลือกที่อื่น' },
@@ -31,11 +36,6 @@ const ERROR_MESSAGES: Record<string, Record<string, string>> = {
   },
   image: { invalidFileType: 'เลือกไฟล์รูป jpg, jpeg, png หรือ gif' },
 };
-
-/** Like `Validators.required`, but spaces alone do not count. */
-function requiredText(control: AbstractControl): ValidationErrors | null {
-  return control.value?.trim() ? null : { required: true };
-}
 
 function toDateTime(date: string, time: string): Date | null {
   const dateTime = new Date(`${date}T${time}`);
@@ -52,17 +52,21 @@ function notInPast(group: AbstractControl): ValidationErrors | null {
 export abstract class EventFormBase implements OnInit {
   protected eventService = inject(EventService);
   private host: ElementRef<HTMLElement> = inject(ElementRef);
-  private creator: string = inject(SessionService).userObjectId || '';
+  protected creator: string = inject(SessionService).userObjectId || '';
 
   readonly eventForm = inject(FormBuilder).nonNullable.group({
-    name: ['', [requiredText, CustomValidators.forbiddenWords(FORBIDDEN_WORDS)]],
+    name: ['', [
+      CustomValidators.requiredText,
+      CustomValidators.forbiddenWords(FORBIDDEN_WORDS),
+      CustomValidators.maxLength(NAME_MAX_LENGTH)
+    ]],
     date: ['', Validators.required],
     time: ['', Validators.required],
     place: ['', Validators.required],
     // Only enabled, and so only checked, for OTHER_PLACE
-    otherPlace: [{ value: '', disabled: true }, [requiredText, CustomValidators.maxLength(LOCATION_MAX_LENGTH)]],
+    otherPlace: [{ value: '', disabled: true }, [CustomValidators.requiredText, CustomValidators.maxLength(LOCATION_MAX_LENGTH)]],
     description: ['', [
-      requiredText,
+      CustomValidators.requiredText,
       CustomValidators.forbiddenWords(FORBIDDEN_WORDS),
       CustomValidators.maxLength(DESCRIPTION_MAX_LENGTH)
     ]],
@@ -82,6 +86,7 @@ export abstract class EventFormBase implements OnInit {
   saving = false;
   saveFailed = false;
   imageBase64 = '';
+  imageFailed = false;
 
   weekLabel = '';
   days: (WeekDay & { events: { id: string; label: string }[]; hiddenCount: number })[] = [];
@@ -133,7 +138,12 @@ export abstract class EventFormBase implements OnInit {
   }
 
   onFileChange(event: any): void {
-    handleFileChange(event, (base64: string) => this.imageBase64 = base64);
+    this.imageFailed = false;
+    handleFileChange(event, base64 => this.imageBase64 = base64, () => {
+      this.imageFailed = true;
+      // Otherwise the name of the file stays beside the button, as if it was going to be saved
+      this.eventForm.controls.image.reset();
+    });
   }
 
   /** Message under a field. Appears once the user has tried to save, or at once for a wrong file. */
@@ -141,6 +151,7 @@ export abstract class EventFormBase implements OnInit {
     if (!this.submitted && field !== 'image') return '';
     const error = Object.keys(this.eventForm.controls[field].errors ?? {})[0];
     if (error) return ERROR_MESSAGES[field][error];
+    if (field === 'image' && this.imageFailed) return UNREADABLE_IMAGE;
     return field === 'time' && this.eventForm.hasError('pastDate') ? 'เวลานี้ผ่านไปแล้ว เลือกเวลาใหม่' : '';
   }
 

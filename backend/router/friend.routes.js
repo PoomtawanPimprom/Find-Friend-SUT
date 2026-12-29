@@ -8,12 +8,13 @@ const { routeHandler, errorObject, errorDetail } = require("../utils/routeHandle
 const router = express.Router();
 router.use(authorization);
 
-const FRIEND_FIELDS = 'name image institute';
+const FRIEND_FIELDS = 'name institute';
 
 // ดึงรายการเพื่อนพร้อมข้อมูลย่อของผู้ใช้ทั้งสองฝั่ง
 const findFriendsWithUsers = (filter) => Friend.find(filter)
     .populate('userId1', FRIEND_FIELDS)
     .populate('userId2', FRIEND_FIELDS)
+    .lean()
     .exec();
 
 // ส่งรายการเพื่อนกลับ หรือ 404 ถ้าไม่มีข้อมูล
@@ -105,11 +106,12 @@ router.delete("/deleteFriend/:userId1/:userId2", routeHandler(async (req, res) =
         return sendForbidden(res);
     }
     const filter = Friend.betweenUsers(userId1, userId2);
-    const deletedFriend = await Friend.findOneAndDelete(status ? { ...filter, status } : filter).exec();
-    if (!deletedFriend) {
+    // Two people can have asked each other at the same moment, which makes two of them
+    const { deletedCount } = await Friend.deleteMany(status ? { ...filter, status } : filter);
+    if (!deletedCount) {
         return res.status(404).json({ message: "Friend not found" });
     }
-    return res.json({ message: "Friend deleted successfully", deletedFriend });
+    return res.json({ message: "Friend deleted successfully" });
 }, errorDetail(500, 'Error deleting friend')));
 
 module.exports = router;

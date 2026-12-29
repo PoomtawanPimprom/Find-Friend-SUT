@@ -18,7 +18,8 @@ export class EventEditComponent extends EventFormBase implements OnInit {
     this.state = 'loading';
     this.eventService.getEventById(this.eventId).subscribe({
       next: (event) => {
-        if (!event) { // Deleted: the backend answers with null
+        // Deleted: the backend answers with null. Only the creator can save changes.
+        if (!event || event.creator !== this.creator) {
           this.state = 'failed';
           return;
         }

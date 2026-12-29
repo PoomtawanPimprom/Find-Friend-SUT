@@ -64,8 +64,10 @@ form {
 }
 
 .card {
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
-  border: 0;
+  background: #fff;
   border-radius: 20px;
 }
 

@@ -32,7 +32,7 @@ export class ParticipantService {
   }
 
   leaveEvent(member: string, eventObjectId: string): Observable<any> {
-    return this.api.delete(`/participant?member=${member}&eventId=${eventObjectId}`);
+    return this.api.remove(`/participant?member=${member}&eventId=${eventObjectId}`);
   }
 
 }

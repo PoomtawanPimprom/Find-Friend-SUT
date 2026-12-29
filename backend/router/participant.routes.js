@@ -1,6 +1,7 @@
 const express = require("express");
 const Participant = require("../models/participant");
 const User = require("../models/user");
+const Event = require("../models/event");
 const authorization = require("../middleware/authentication");
 const { isCurrentUser, sendForbidden } = require("../middleware/ownership");
 const { routeHandler, errorObject } = require("../utils/routeHandler");
@@ -25,6 +26,13 @@ router.post("/", authorization, routeHandler(async (req, res) => {
   const { member, eventId, status } = req.body;
   if (!isCurrentUser(req, member)) {
     return sendForbidden(res);
+  }
+  const event = await Event.findById(eventId).select("date_time");
+  if (!event) {
+    return res.status(404).json({ message: "Event not found" });
+  }
+  if (event.date_time < new Date()) {
+    return res.status(409).json({ message: "Event has started" });
   }
   const participant = await Participant.findOneAndUpdate(
     { member, eventId },
@@ -64,14 +72,15 @@ router.get("/count/:objectId", authorization, routeHandler(async (req, res) => {
 
 // GET who joined which event, for every event
 router.get("/joined", authorization, routeHandler(async (req, res) => {
-  const participants = await Participant.find({ status: "เข้าร่วม" }).select("member eventId -_id");
+  const participants = await Participant.find({ status: "เข้าร่วม" }).select("member eventId -_id").lean();
   return res.status(200).json(participants);
 }, errorObject(500)));
 
-// GET name and image of everyone who joined an event
+// GET name of everyone who joined an event
 router.get("/event/:objectId", authorization, routeHandler(async (req, res) => {
   const participants = await Participant.find({ eventId: req.params.objectId, status: "เข้าร่วม" })
-    .populate("member", "name image");
+    .populate("member", "name")
+    .lean();
   // A participant whose account is gone populates as null, and older data can hold the same person twice
   const members = participants.map(({ member }) => member).filter(Boolean);
   return res.status(200).json([...new Map(members.map(member => [String(member._id), member])).values()]);

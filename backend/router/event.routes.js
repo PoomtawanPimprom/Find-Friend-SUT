@@ -1,6 +1,9 @@
 const express = require("express");
 const Event = require("../models/event");
 const User = require("../models/user");
+const Comment = require("../models/comment");
+const Participant = require("../models/participant");
+const mongoose = require("mongoose");
 const authorization = require("../middleware/authentication");
 const { isCurrentUser, sendForbidden } = require("../middleware/ownership");
 const { routeHandler, errorObject } = require("../utils/routeHandler");
@@ -8,9 +11,9 @@ const nextSequentialId = require("../utils/nextSequentialId");
 
 const router = express.Router();
 
-// GET all events, newest eventId first
+// GET all events, newest first. Without the images, which are by far the largest part: GET /event/:objectId has them.
 router.get("/", authorization, routeHandler(async (req, res) => {
-  const events = await Event.find().sort({ eventId: -1 });
+  const events = await Event.find().select("-image").sort({ _id: -1 }).lean();
   return res.json(events);
 }, errorObject(500)));
 
@@ -58,7 +61,7 @@ router.put("/:objectId", authorization, routeHandler(async (req, res) => {
   const updatedEvent = await Event.findByIdAndUpdate(
     req.params.objectId,
     { $set: updateData },
-    { new: true }
+    { new: true, runValidators: true }
   );
   if (!updatedEvent) {
     return res.status(404).json({ message: "Event not found" });
@@ -66,7 +69,19 @@ router.put("/:objectId", authorization, routeHandler(async (req, res) => {
   return res.status(200).json(updatedEvent);
 }, errorObject(400)));
 
-// DELETE event by ObjectId (creator only)
+const deleteParticipantsAndComments = async (eventObjectId) => {
+  const eventObjId = String(eventObjectId);
+  const comments = await Comment.find({ eventObjId }).select("replies");
+  const replies = comments.flatMap(comment => comment.replies);
+  await Promise.all([
+    Participant.deleteMany({ eventId: eventObjectId }),
+    Comment.deleteMany({ _id: mongoose.trusted({ $in: replies }) }),
+  ]);
+  // Last, because they are needed to find the replies
+  await Comment.deleteMany({ eventObjId });
+};
+
+// DELETE event by ObjectId (creator only), with its participants and comments
 router.delete("/:objectId", authorization, routeHandler(async (req, res) => {
   const event = await Event.findById(req.params.objectId);
   if (!event) {
@@ -75,7 +90,11 @@ router.delete("/:objectId", authorization, routeHandler(async (req, res) => {
   if (!isCurrentUser(req, event.creator)) {
     return sendForbidden(res);
   }
-  await Event.findByIdAndDelete(req.params.objectId);
+  // The event goes after them, so that deleting it again works when this fails halfway
+  await deleteParticipantsAndComments(event._id);
+  await Event.findByIdAndDelete(event._id);
+  // Once more, for anyone who joined or commented in the meantime
+  await deleteParticipantsAndComments(event._id);
   return res.status(200).json("Delete complete!");
 }, errorObject(400)));
 
@@ -90,7 +109,7 @@ router.get("/latest/eventId", authorization, routeHandler(async (req, res) => {
 
 // GET username by user ObjectId
 router.get("/username/:objectId", authorization, routeHandler(async (req, res) => {
-  const user = await User.findById(req.params.objectId);
+  const user = await User.findById(req.params.objectId).select("username");
   if (!user) {
     return res.status(404).json({ message: "User not found" });
   }

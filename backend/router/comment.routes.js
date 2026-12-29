@@ -1,6 +1,7 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const Comment = require('../models/comment');
+const Event = require('../models/event');
 const authorization = require('../middleware/authentication');
 const { isCurrentUser, sendForbidden } = require('../middleware/ownership');
 const { routeHandler, errorObject, errorMessage } = require('../utils/routeHandler');
@@ -8,7 +9,7 @@ const { routeHandler, errorObject, errorMessage } = require('../utils/routeHandl
 const router = express.Router();
 const { ObjectId } = mongoose.Types;
 
-const AUTHOR = { path: 'userId', select: 'name image' };
+const AUTHOR = { path: 'userId', select: 'name' };
 
 const byNewest = (a, b) => new Date(b.createdAt) - new Date(a.createdAt);
 
@@ -26,6 +27,9 @@ router.get('/:objectId_event', authorization, routeHandler(async (req, res) => {
 // POST createComment
 router.post('/', authorization, routeHandler(async (req, res) => {
     const { comment, event_objectId } = req.body;
+    if (!await Event.exists({ _id: event_objectId })) {
+        return res.status(404).json({ message: 'Event not found' });
+    }
     const newComment = new Comment({
         comment,
         eventObjId: event_objectId,
@@ -42,6 +46,9 @@ router.post('/', authorization, routeHandler(async (req, res) => {
 // POST createReplyComment
 router.post('/reply', authorization, routeHandler(async (req, res) => {
     const { objParentComment, comment } = req.body;
+    if (!await Comment.exists({ _id: objParentComment })) {
+        return res.status(404).json({ message: 'Comment not found' });
+    }
     const newComment = await new Comment({
         comment,
         createdAt: Date.now(),
@@ -52,6 +59,11 @@ router.post('/reply', authorization, routeHandler(async (req, res) => {
         { $push: { replies: newComment._id } },
         { new: true }
     );
+    if (!parentComment) {
+        // Deleted in the meantime: nobody would ever see the reply
+        await Comment.findByIdAndDelete(newComment._id);
+        return res.status(404).json({ message: 'Comment not found' });
+    }
     return res.status(201).json({ newComment, parentComment });
 }, errorMessage(400)));
 
@@ -71,7 +83,7 @@ router.put('/edit/:object_commentId', authorization, routeHandler(async (req, re
     const updatedComment = await Comment.findByIdAndUpdate(
         _id,
         { comment: req.body.comment, updateAt: Date.now() },
-        { new: true }
+        { new: true, runValidators: true }
     );
     return res.status(201).json(updatedComment);
 }, errorObject(400)));
@@ -88,6 +100,8 @@ router.delete('/:object_commentId', authorization, routeHandler(async (req, res)
     }
     await Comment.deleteMany({ _id: mongoose.trusted({ $in: comment.replies }) });
     await Comment.findByIdAndDelete(_id);
+    // When it was a reply itself
+    await Comment.updateMany({ replies: _id }, { $pull: { replies: _id } });
     return res.status(200).json('delete complete!');
 }, errorObject(400)));
 

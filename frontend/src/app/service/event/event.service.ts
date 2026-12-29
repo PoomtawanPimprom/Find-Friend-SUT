@@ -35,7 +35,7 @@ export class EventService {
   }
 
   deleteEventById(eventObjId: string): Observable<void> {
-    return this.api.delete<void>(`/event/${eventObjId}`);
+    return this.api.remove(`/event/${eventObjId}`);
   }
 
 }

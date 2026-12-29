@@ -14,6 +14,7 @@ import { SidebarComponent } from '../components/sidebar/sidebar.component';
 import { LoadingComponent } from '../components/loading/loading.component';
 import { InputCommentComponent } from '../components/comment/input-comment/input-comment.component';
 import { KeepInViewDirective } from './keep-in-view.directive';
+import { UserPictureDirective } from './user-picture.directive';
 import { ThaiDateTimePipe } from './thai-date-time.pipe';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -35,7 +36,8 @@ import { RouterModule } from '@angular/router';
     LoadingComponent,
     InputCommentComponent,
     ThaiDateTimePipe,
-    KeepInViewDirective
+    KeepInViewDirective,
+    UserPictureDirective
   ],
   imports: [
     CommonModule,
@@ -58,7 +60,8 @@ import { RouterModule } from '@angular/router';
     LoadingComponent,
     InputCommentComponent,
     ThaiDateTimePipe,
-    KeepInViewDirective
+    KeepInViewDirective,
+    UserPictureDirective
   ]
 })
 export class SharedModule { }

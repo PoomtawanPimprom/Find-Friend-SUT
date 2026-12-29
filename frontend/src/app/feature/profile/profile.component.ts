@@ -3,14 +3,17 @@ import { FormBuilder, Validators } from '@angular/forms';
 import { MapHighlight } from '../../components/campus-picture/campus-picture.component';
 import { CustomValidators } from '../../customs/customValidators';
 import { PROFILE_FORBIDDEN_WORDS } from '../../customs/forbiddenWords';
-import { handleFileChange } from '../../customs/imageUtils';
+import { handleFileChange, UNREADABLE_IMAGE } from '../../customs/imageUtils';
 import { CampusService } from '../../service/campus/campus.service';
+import { PictureService } from '../../service/picture/picture.service';
 import { ProfileService } from '../../service/profile/profile.service';
 import { SessionService } from '../../service/session/session.service';
 import { ALL_INSTITUTES, INSTITUTE_MENU } from '../../shared/institutes';
 import { PlannedEvent } from '../../shared/plan';
 import { contactLinks, studyText } from '../../shared/profile-text';
 
+// It is never shown large, and everyone who sees the user downloads it
+const PICTURE_SIZE = { maxWidth: 320, maxHeight: 320 };
 const ERROR_MESSAGES: Record<string, Record<string, string>> = {
   name: {
     required: 'ใส่ชื่อเล่นก่อน',
@@ -36,9 +39,11 @@ const ERROR_MESSAGES: Record<string, Record<string, string>> = {
 })
 export class ProfileComponent implements OnInit {
   private campusService = inject(CampusService);
+  private pictureService = inject(PictureService);
   private profileService = inject(ProfileService);
   private userId = inject(SessionService).userObjectId || '';
 
+  readonly unreadableImage = UNREADABLE_IMAGE;
   readonly institutes = INSTITUTE_MENU.map(({ name }) => name).filter(name => name !== ALL_INSTITUTES);
   readonly form = inject(FormBuilder).nonNullable.group({
     name: ['', [Validators.required, CustomValidators.forbiddenWords(PROFILE_FORBIDDEN_WORDS), CustomValidators.maxLength(10)]],
@@ -54,10 +59,11 @@ export class ProfileComponent implements OnInit {
 
   state: 'loading' | 'ready' | 'failed' = 'loading';
   image = '';
+  imageFailed = false;
   submitted = false;
   saving = false;
   /** Result of the last save, until something is changed. */
-  result?: 'saved' | 'failed';
+  result?: 'saved' | 'failed' | 'emailTaken';
 
   plans: PlannedEvent[] = [];
   plansFailed = false;
@@ -123,10 +129,15 @@ export class ProfileComponent implements OnInit {
   }
 
   onFileChange(event: any): void {
-    handleFileChange(event, (image: string) => {
+    this.imageFailed = false;
+    handleFileChange(event, image => {
       this.image = image;
       this.result = undefined;
-    });
+    }, () => {
+      this.imageFailed = true;
+      // Otherwise the name of the file stays beside the button, as if it was going to be saved
+      event.target.value = '';
+    }, PICTURE_SIZE);
   }
 
   onSubmit(): void {
@@ -141,11 +152,12 @@ export class ProfileComponent implements OnInit {
       next: () => {
         this.saving = false;
         this.result = 'saved';
+        this.pictureService.set(this.userId, this.image);
       },
       error: (error) => {
         console.error('Error saving profile:', error);
         this.saving = false;
-        this.result = 'failed';
+        this.result = error.status === 409 ? 'emailTaken' : 'failed';
       }
     });
   }
