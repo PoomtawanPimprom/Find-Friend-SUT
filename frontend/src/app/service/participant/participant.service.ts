@@ -14,6 +14,11 @@ export class ParticipantService {
     return this.api.get<{ count: number }>(`/participant/count/${eventObjectId}`);
   }
 
+  /** Who joined which event, for every event. */
+  getJoined(): Observable<{ member: string; eventId: string }[]> {
+    return this.api.get<{ member: string; eventId: string }[]>('/participant/joined');
+  }
+
   getEventMembers(eventObjectId: string): Observable<EventMember[]> {
     return this.api.get<EventMember[]>(`/participant/event/${eventObjectId}`);
   }

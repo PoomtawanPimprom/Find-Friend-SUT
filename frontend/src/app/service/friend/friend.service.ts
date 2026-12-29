@@ -21,6 +21,11 @@ export class FriendService {
     return this.api.get<Friend[]>(`/friend/pending/${userId1}`);
   }
 
+  // ดึงคำขอที่ผู้ใช้ส่งไปและยังไม่ได้รับคำตอบ
+  getSentRequests(userId: string): Observable<Friend[]> {
+    return this.api.get<Friend[]>(`/friend/sent/${userId}`);
+  }
+
   getInfoUserId(userId: string): Observable<any> {
     return this.api.get<any>(`/user/friend/${userId}`);
   }

@@ -11,7 +11,7 @@ describe('EventCreateComponent', () => {
   let http: HttpTestingController;
 
   const page = () => fixture.nativeElement as HTMLElement;
-  const errors = () => Array.from(page().querySelectorAll('.error'), e => e.textContent!.trim()).filter(Boolean);
+  const errors = () => Array.from(page().querySelectorAll('.campus-error'), e => e.textContent!.trim()).filter(Boolean);
   const submit = () => {
     page().querySelector<HTMLElement>('[type=submit]')!.click();
     fixture.detectChanges();

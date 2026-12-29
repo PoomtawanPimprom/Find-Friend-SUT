@@ -1,0 +1,42 @@
+.welcome {
+  flex-flow: row wrap-reverse;
+  align-items: stretch;
+  background: var(--land);
+}
+
+main {
+  display: flex;
+  flex: 1 1 400px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  min-width: 0;
+  padding: 36px clamp(16px, 3.4vw, 48px);
+  background: #fff;
+}
+
+.campus-map-side {
+  flex: 2 1 560px;
+}
+
+@media (max-width: 960px) {
+  .welcome {
+    align-content: flex-end;
+    background: #fff;
+  }
+
+  main {
+    position: relative;
+    z-index: 1;
+    flex: 1 0 100%;
+    margin-top: -22px;
+    padding-top: 22px;
+    border-radius: 22px 22px 0 0;
+  }
+
+  .campus-map-side {
+    flex: 1 0 100%;
+    align-items: center;
+    height: 300px;
+  }
+}

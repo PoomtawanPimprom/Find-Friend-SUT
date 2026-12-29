@@ -65,6 +65,12 @@ router.get("/pending/:userId1", requireSelf("userId1"), routeHandler(async (req,
     return sendFriendsOr404(res, friends, "No pending friends found");
 }, errorDetail(500, 'Error fetching pending friends')));
 
+// GET คำขอที่ userId2 ส่งไปและยังไม่ได้รับคำตอบ
+router.get("/sent/:userId2", requireSelf("userId2"), routeHandler(async (req, res) => {
+    const friends = await findFriendsWithUsers({ userId2: req.params.userId2, status: 'pending' });
+    return res.json(friends);
+}, errorDetail(500, 'Error fetching sent friend requests')));
+
 // GET GetAllFriendsByUserId (ไม่สนสถานะ)
 router.get("/all/:userId1", requireSelf("userId1"), routeHandler(async (req, res) => {
     const friends = await Friend.find({ userId1: req.params.userId1 })

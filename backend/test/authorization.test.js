@@ -51,6 +51,7 @@ const PROTECTED_ROUTES = [
     ['GET', `/friend/pending/${ME}`], ['GET', `/friend/all/${ME}`],
     ['PUT', '/friend/updateFriendAccepted'], ['DELETE', `/friend/deleteFriend/${ME}/${OTHER}`],
     ['PUT', `/event/${ITEM}`], ['DELETE', `/event/${ITEM}`], ['GET', `/participant/event/${ITEM}`],
+    ['GET', '/participant/joined'], ['GET', `/friend/sent/${ME}`],
     ['PUT', `/comment/edit/${ITEM}`], ['DELETE', `/comment/${ITEM}`],
 ];
 for (const [method, path] of PROTECTED_ROUTES) {
@@ -63,7 +64,7 @@ const FORBIDDEN_FOR_OTHERS = [
     ['PUT', `/user/${OTHER}`, { user: { name: 'x' } }],
     ['POST', '/user/addFriend', { userId1: ME, userId2: OTHER }],
     ['GET', `/friend/imfor/${OTHER}`], ['GET', `/friend/accepted/${OTHER}`],
-    ['GET', `/friend/pending/${OTHER}`], ['GET', `/friend/all/${OTHER}`],
+    ['GET', `/friend/pending/${OTHER}`], ['GET', `/friend/all/${OTHER}`], ['GET', `/friend/sent/${OTHER}`],
     ['PUT', '/friend/updateFriendAccepted', { userId1: OTHER, userId2: ME }],
     ['DELETE', `/friend/deleteFriend/${OTHER}/${ITEM}`],
     ['POST', '/participant', { member: OTHER, eventId: ITEM }],
@@ -211,6 +212,19 @@ test('users cannot befriend themselves, however the id is written', async () => 
         assert.equal((await call('POST', '/user/addFriend', { body: { userId1, userId2: ME } })).status, 400);
     }
     assert.equal(save.mock.callCount(), 0);
+});
+
+test('sent friend requests are the unanswered ones of the user, and may be none', async () => {
+    const find = stub(Friend, 'find', []);
+    const { status, body } = await call('GET', `/friend/sent/${ME}`);
+    assert.deepEqual([status, body], [200, []]);
+    assert.deepEqual(find.mock.calls[0].arguments[0], { userId2: ME, status: 'pending' });
+});
+
+test('who joined which event holds nothing but the two ids', async () => {
+    const find = mock.method(Participant.collection, 'find', () => ({ toArray: async () => [] }));
+    assert.equal((await call('GET', '/participant/joined')).status, 200);
+    assert.deepEqual(find.mock.calls[0].arguments[1].projection, { member: 1, eventId: 1, _id: 0 });
 });
 
 test('the participants of an event show only their name and image', async () => {

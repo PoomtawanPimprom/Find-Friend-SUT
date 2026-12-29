@@ -1,0 +1,8 @@
+<svg [attr.viewBox]="viewBox" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <image href="campus/ground.svg" [attr.width]="size.width" [attr.height]="size.height" />
+  @for (area of areas; track $index) {
+    <ellipse [attr.cx]="area.x" [attr.cy]="area.y" [attr.rx]="area.rx" [attr.ry]="area.ry"
+      [attr.fill]="area.color" stroke="#fff" stroke-width="5" />
+  }
+  <image href="campus/places.svg" [attr.width]="size.width" [attr.height]="size.height" />
+</svg>

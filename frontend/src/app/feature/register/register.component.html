@@ -1,50 +1,39 @@
-<div class="container-fluid">
-  @if (alert.visible) {
-<div class="alert text-center fixed-alert" role="alert" [ngClass]="{
-        'alert-success': alert.message === 'สมัครสมาชิกสำเร็จ',
-        'alert-danger': alert.message !== 'สมัครสมาชิกสำเร็จ'
-      }">
-      {{ alert.message }}
+<app-welcome>
+  @if (done) {
+    <div role="status">
+      <h1>สมัครแล้ว</h1>
+      <p>เข้าสู่ระบบด้วยชื่อผู้ใช้ {{ form.controls.username.value }} ได้เลย</p>
     </div>
-  }
-  <div class="row">
-    <div class="carousel-item active">
-      <img src="https://elearning2.sut.ac.th/pluginfile.php/1/theme_suranaree/night_mainbgimg/1722512027/night_bg_sut_lg.jpg"
-        class="w-100" alt="Background Image">
+    <a class="campus-button" routerLink="/login">เข้าสู่ระบบ</a>
+  } @else {
+    <div>
+      <h1>มาอยู่บนแผนที่ด้วยกัน</h1>
+      <p>สมัครแล้วเข้าร่วมกิจกรรมและเพิ่มเพื่อนในมอได้เลย</p>
     </div>
-    <div class="container-fluid">
-      <div class="row h-100 d-flex justify-content-center align-items-center">
-        <div class="col-sm-12 d-flex justify-content-center">
-          <div class="card card-meanie text-dark show-mean">
-            <form (ngSubmit)="onSubmit()">
-              <div class="mean-p">
-                <img src="https://img2.pic.in.th/pic/new-logob598dc8c35b1af4b.png" alt="Logo"
-                  style="width: 300px;">
-              </div>
-              <div class="form-group">
-                <label for="username">ชื่อผู้ใช้</label>
-                <input type="text" id="username" class="form-control" placeholder="กรุณากรอกชื่อผู้ใช้"
-                  [(ngModel)]="username" name="username">
-              </div>
-              <div class="form-group">
-                <label for="username">อีเมล</label>
-                <input type="text" id="email" class="form-control" placeholder="กรุณากรอกอีเมล"
-                  [(ngModel)]="email" name="email">
-              </div>
-              <div class="form-group">
-                <label for="password">รหัสผ่าน</label>
-                <input type="password" id="password" class="form-control"
-                  placeholder="กรุณากรอกรหัสผ่าน" [(ngModel)]="password" name="password">
-              </div>
-              <button type="submit" class="btn btn-meanie w-100">สมัครสมาชิก</button>
-            </form>
-            <hr class="divider">
-            <p>
-              หากมีข้อมูลอยู่แล้ว <a href="#" class="signin-link" [routerLink]="'/login'">เข้าสู่ระบบ</a>
-            </p>
-          </div>
-        </div>
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+      <div class="campus-field">
+        <label for="username">ชื่อผู้ใช้</label>
+        <span class="campus-hint" id="username-hint">ใช้เป็นชื่อเล่นไปก่อน เปลี่ยนได้ในโปรไฟล์</span>
+        <input id="username" type="text" autocomplete="username" autocapitalize="none" formControlName="username"
+          aria-describedby="username-hint username-error" [attr.aria-invalid]="submitted && form.controls.username.invalid">
+        <p class="campus-error" id="username-error" aria-live="polite">{{
+          submitted && form.controls.username.invalid ? 'ใส่ชื่อผู้ใช้' : '' }}</p>
       </div>
-    </div>
-  </div>
-</div>
+      <div class="campus-field">
+        <label for="email">อีเมล</label>
+        <span class="campus-hint" id="email-hint">คนอื่นมองไม่เห็น</span>
+        <input id="email" type="email" autocomplete="email" formControlName="email"
+          aria-describedby="email-hint email-error" [attr.aria-invalid]="submitted && form.controls.email.invalid">
+        <p class="campus-error" id="email-error" aria-live="polite">{{
+          submitted && form.controls.email.invalid ? 'ใส่อีเมลแบบ name@example.com' : '' }}</p>
+      </div>
+      <app-password-field [control]="form.controls.password" autocomplete="new-password"
+        [error]="submitted && form.controls.password.invalid ? 'ใส่รหัสผ่าน' : ''" />
+      @if (error) {
+        <p class="campus-error" role="alert">{{ error }}</p>
+      }
+      <button type="submit" class="campus-button" [disabled]="saving">{{ saving ? 'กำลังสมัคร' : 'สมัครสมาชิก' }}</button>
+    </form>
+    <p>มีบัญชีแล้ว <a class="other" routerLink="/login">เข้าสู่ระบบ</a></p>
+  }
+</app-welcome>

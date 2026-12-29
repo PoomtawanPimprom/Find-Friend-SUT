@@ -1,8 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
+import { FormBuilder, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthenticationService } from '../../service/authentication/authentication.service';
 import { SessionService } from '../../service/session/session.service';
-import { AlertState } from '../../shared/alert-state';
 
 @Component({
     selector: 'app-login',
@@ -11,42 +11,50 @@ import { AlertState } from '../../shared/alert-state';
     standalone: false
 })
 export class LoginComponent implements OnInit {
-  username: string = '';
-  password: string = '';
-  rememberMe: boolean = false;
-  readonly alert = new AlertState();
+  private authService = inject(AuthenticationService);
+  private session = inject(SessionService);
+  private router = inject(Router);
 
-  constructor(
-    private authService: AuthenticationService,
-    private session: SessionService,
-    private router: Router,
-  ) { }
+  readonly form = inject(FormBuilder).nonNullable.group({
+    username: ['', Validators.required],
+    password: ['', Validators.required],
+    rememberMe: false
+  });
+  submitted = false;
+  saving = false;
+  /** Why signing in did not work. */
+  error = '';
 
   ngOnInit(): void {
-    const rememberedUsername = this.session.rememberedUsername;
-    if (rememberedUsername) {
-      this.username = rememberedUsername;
-      this.rememberMe = true;
-    }
+    const username = this.session.rememberedUsername;
+    if (username) this.form.patchValue({ username, rememberMe: true });
   }
 
   onSubmit(): void {
-    const username = this.username;
+    this.submitted = true;
+    this.error = '';
+    if (this.form.invalid || this.saving) return;
 
-    this.authService.signIn(username, this.password).subscribe({
+    const { username, password, rememberMe } = this.form.getRawValue();
+    this.saving = true;
+    this.authService.signIn(username, password).subscribe({
       next: (response) => {
+        this.saving = false;
         if (!response.state) {
-          this.alert.flash('รหัสผ่านไม่ถูกต้อง');
+          this.error = 'รหัสผ่านไม่ถูกต้อง';
           return;
         }
-
         const { _id, userId } = response.result;
-        this.session.rememberUsername(this.rememberMe ? this.username : null);
+        this.session.rememberUsername(rememberMe ? username : null);
         this.session.start({ token: response.token, _id, userId, username });
-        this.alert.flash('เข้าสู่ระบบสำเร็จ', () => this.router.navigate(['main']));
+        this.router.navigate(['/main']);
       },
-      error: (error) => this.alert.flash(
-        error.status === 404 ? 'ไม่พบข้อมูลผู้ใช้งาน' : 'เกิดข้อผิดพลาดในการเข้าสู่ระบบ')
+      error: (error) => {
+        this.saving = false;
+        this.error = error.status === 404
+          ? 'ไม่พบชื่อผู้ใช้นี้ ตรวจตัวสะกดหรือสมัครสมาชิกใหม่'
+          : 'เข้าสู่ระบบไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง';
+      }
     });
   }
 }

@@ -1,91 +1,124 @@
-@if (!isLoading) {
-  <app-navbar/>
-}
-@if (isLoading) {
-  <app-loading></app-loading>
-}
-@if (!isLoading) {
-  <div>
-    <div class="container-fluid" style="background: linear-gradient(135deg, #072540, #79ACEE, #81CEDE, #C3E8EB);">
-      @if (alert.visible) {
-<div class="alert text-center fixed-alert" role="alert"[ngClass]="{
-        'alert-success': alert.message === 'ลบเพื่อนสำเร็จ',
-        'alert-danger': alert.message === 'เกิดข้อผิดพลาดโปรดลองใหม่'
-    }">
-          {{ alert.message }}
-        </div>
-      }
-      <div class="row">
-        <div class="col-md-3 my-3">
-          <div class="sidebar">
-            @if (user) {
-              <div class="profile-card">
-                <div class="row my-2">
-                  <div class="col-6">
-                    <img [src]="user.image" alt="Profile" class="mb-3">
-                  </div>
-                  <div class="col-6 my-3">
-                    <h5 style="color: #082540;">{{user.name}}</h5>
-                    <p class="text-muted">{{user.institute}}</p>
-                  </div>
-                </div>
-                <div class="row">
-                  <div class="col-6" style="border-right: 2px solid #f0f0fc;">
-                    <p class="mb-0 h5" style="color: #082540;">{{friends.length}}</p>
-                    <small class="text-muted">Friends</small>
-                  </div>
-                  <div class="col-6">
-                    <p class="mb-0 h5" style="color: #082540;">{{events.length}}</p>
-                    <small class="text-muted">Event</small>
-                  </div>
-                </div>
-              </div>
-            }
-            <hr class="my-4" style="border: 2px solid #f5f5ff;">
-            <app-sidebar (filterInstitute)="onFilterInstitute($event)"></app-sidebar>
+<div class="campus">
+  <app-campus-navbar />
+
+  <main [class.has-person]="personId">
+    <section class="lists" aria-label="รายชื่อ">
+      <h1>เพื่อนและคำขอ</h1>
+      @switch (state) {
+        @case ('loading') {
+          <p>กำลังโหลดรายชื่อ</p>
+        }
+        @case ('failed') {
+          <p class="campus-error" role="alert">โหลดรายชื่อไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง</p>
+          <div><button type="button" class="campus-button secondary" (click)="load()">โหลดอีกครั้ง</button></div>
+        }
+        @default {
+          <div class="campus-field search">
+            <label for="search">ค้นหาชื่อเล่นหรือสำนักวิชา</label>
+            <input id="search" type="search" [(ngModel)]="search" (ngModelChange)="refresh()">
           </div>
-        </div>
-        <div class="col-md-9 my-3" style="height: 100vh; overflow-x: auto;">
-          <div class="main-content">
-            <div class="d-flex justify-content-between align-items-center mb-4">
-              <h3 style="color: #082540; margin-left: 20px;">เพื่อนของฉัน</h3>
-              <div class="d-flex">
-                <input
-                  type="text"
-                  class="form-control search-bar me-2"
-                  style="color: #082540; border: 1px solid #082540;"
-                  placeholder="ค้นหาเพื่อนของคุณ"
-                  [(ngModel)]="search"
-                  (ngModelChange)="onSearchFriend()"
-                  >
-                <a class="btn"
-                  href="/friendRequest"
-                style="width: 200px; border-radius: 10px; color: #082540; border: none;">คำขอเป็นเพื่อน</a>
+          <div role="status">
+            @if (message) {
+              <p class="campus-notice">{{ message }}</p>
+            }
+          </div>
+
+          <section>
+            <h2>คำขอเป็นเพื่อน {{ requests.length }}</h2>
+            @for (item of requests; track item.user._id) {
+              <div class="person" [class.selected]="item === person">
+                <ng-container [ngTemplateOutlet]="who" [ngTemplateOutletContext]="{ $implicit: item }" />
+                <app-friend-button [person]="item" (changed)="onChanged($event)" />
               </div>
-            </div>
-            <div class="friends-container">
-              @for (item of filteredFriends; track item; let i = $index) {
-                <div class="friend-wrapper">
-                  <div class="friend-card"
-                    [ngStyle]="{'animation-delay': (i * 0.16) + 's'}"
-                    >
-                    <img [src]="otherUser(item).image" alt="Friend image" class="mb-3">
-                    <div class="card-body">
-                      <h5 style="color: #082540;">{{ otherUser(item).name }}</h5>
-                      <p class="text-muted">{{ otherUser(item).institute }}</p>
-                    </div>
-                    <button class="btn btn-secondary btn-sm w-100 main-btn"
-                      (click)="deleteFriend(item)"
-                      style="background: #79ACEE; border: none;">
-                      ลบเพื่อน
-                    </button>
-                  </div>
+            } @empty {
+              <p>{{ search ? 'ไม่มีคำขอที่ตรงกับคำค้น' : 'ไม่มีคำขอที่รอคำตอบ' }}</p>
+            }
+          </section>
+
+          <section>
+            <h2>เพื่อนของฉัน {{ friends.length }}</h2>
+            @for (item of friends; track item.user._id) {
+              <div class="person" [class.selected]="item === person">
+                <ng-container [ngTemplateOutlet]="who" [ngTemplateOutletContext]="{ $implicit: item }" />
+              </div>
+            } @empty {
+              @if (search) {
+                <p>ไม่มีเพื่อนที่ตรงกับคำค้น</p>
+              } @else {
+                <p>ยังไม่มีเพื่อน <a routerLink="/friendInfo">ดูว่าใครไปไหนที่หน้าหาเพื่อน</a></p>
+              }
+            }
+          </section>
+
+          @if (sent.length) {
+            <section>
+              <h2>ส่งคำขอแล้ว {{ sent.length }}</h2>
+              @for (item of sent; track item.user._id) {
+                <div class="person" [class.selected]="item === person">
+                  <ng-container [ngTemplateOutlet]="who" [ngTemplateOutletContext]="{ $implicit: item }" />
                 </div>
+              }
+            </section>
+          }
+        }
+      }
+    </section>
+
+    <section class="profile" aria-label="ข้อมูลเพื่อน">
+      <a class="back" routerLink="/friend">กลับไปรายชื่อ</a>
+      @if (person) {
+        <app-campus-picture [highlights]="highlights" [aspect]="2.2" />
+        <div class="about">
+          <div class="head">
+            <img [src]="person.user.image" alt="">
+            <div>
+              <h2>{{ person.user.name }} <span>{{ person.user.age ? person.user.age + ' ปี' : '' }}</span></h2>
+              <p>{{ studyText(person.user) }}</p>
+            </div>
+          </div>
+          @if (person.user.interest) {
+            <p class="interest"><b>ชอบ</b> {{ person.user.interest }}</p>
+          }
+          <div>
+            <h3>7 วันนี้เจอได้ที่</h3>
+            <div class="plans">
+              @for (item of person.plans; track item.event._id) {
+                <a [routerLink]="['/event/info', item.event._id]" [style.background]="item.day.color">
+                  <b>{{ item.day.name }} {{ item.day.dateLabel }} {{ item.time }} น.</b>
+                  <span>{{ item.event.name }}</span>
+                  <span class="place">{{ item.event.location }}</span>
+                </a>
+              } @empty {
+                <p>ยังไม่มีนัดในช่วงนี้</p>
               }
             </div>
           </div>
+          @if (links.length) {
+            <div>
+              <h3>ช่องทางติดต่อ</h3>
+              <div class="campus-actions">
+                @for (link of links; track link.label) {
+                  <a class="campus-button secondary" [href]="link.url" target="_blank" rel="noopener">{{ link.label }}</a>
+                }
+              </div>
+            </div>
+          }
+          <app-friend-button [person]="person" [canRemoveFriend]="true" (changed)="onChanged($event)" />
         </div>
-      </div>
-    </div>
-  </div>
-}
+      } @else if (state === 'ready') {
+        <p class="nobody">{{ personId ? 'ไม่พบคนนี้แล้ว' : 'เมื่อมีเพื่อนหรือคำขอ จะดูได้ตรงนี้ว่าชอบอะไรและไปไหนบ้าง' }}</p>
+      }
+    </section>
+  </main>
+</div>
+
+<ng-template #who let-item>
+  <a class="who" [routerLink]="[]" [queryParams]="{ person: item.user._id }"
+    [attr.aria-current]="item === person ? 'true' : null">
+    <img [src]="item.user.image" alt="">
+    <span>
+      <b>{{ item.user.name }}</b>{{ item.user.age ? ' ' + item.user.age + ' ปี' : '' }}
+      <span class="study">{{ studyText(item.user) }}</span>
+    </span>
+  </a>
+</ng-template>

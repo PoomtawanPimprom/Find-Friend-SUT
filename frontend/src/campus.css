@@ -140,3 +140,165 @@
     flex: 1 0 100%;
   }
 }
+
+.campus-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 22px;
+  padding: 28px var(--gutter) 56px;
+}
+
+/* Title on one side, search or filters on the other */
+.campus-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px 40px;
+}
+
+.campus-page-head .campus-field {
+  flex: 0 1 300px;
+}
+
+.campus-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 22px;
+}
+
+.campus .campus-brand {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.campus-field {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.campus .campus-field label,
+.campus-label {
+  margin: 0;
+  font-weight: 600;
+}
+
+.campus-field input,
+.campus-field select,
+.campus-field textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 9px 12px;
+  border: 1.5px solid var(--ink);
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font-size: 16px;
+}
+
+.campus-field textarea {
+  resize: vertical;
+}
+
+.campus-field input[type="file"] {
+  border-style: dashed;
+}
+
+.campus-field [aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.campus-hint {
+  font-size: 14px;
+}
+
+.campus .campus-error {
+  color: var(--error);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.campus .campus-notice {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--land);
+  font-weight: 600;
+}
+
+.campus-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.campus .campus-tabs button {
+  min-height: 46px;
+  padding: 0 18px;
+  border: 1.5px solid var(--ink);
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font-weight: 700;
+}
+
+.campus .campus-tabs [aria-pressed="true"] {
+  background: var(--land);
+}
+
+.campus .campus-button.danger {
+  border-color: var(--error);
+  background: var(--error);
+}
+
+.campus .campus-link-button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--error);
+  font-weight: 600;
+  text-align: left;
+}
+
+.campus .campus-link-button:hover {
+  text-decoration: underline;
+}
+
+.campus-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fbe3e3;
+  font-weight: 600;
+}
+
+.campus-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+/* Room for the tab bar at the bottom of the screen */
+@media (max-width: 720px) {
+  .campus:has(app-campus-navbar) {
+    padding-bottom: 70px;
+  }
+
+  .campus-page {
+    padding-top: 16px;
+    padding-bottom: 32px;
+  }
+
+  .campus-page-head .campus-field {
+    flex-basis: 100%;
+  }
+}

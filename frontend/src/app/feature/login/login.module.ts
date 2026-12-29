@@ -3,8 +3,8 @@ import { CommonModule } from '@angular/common';
 
 
 import { LoginComponent } from './login.component';
-import { FormsModule } from '@angular/forms';
-import { AppRoutingModule } from '../../app-routing.module';
+import { ReactiveFormsModule } from '@angular/forms';
+import { SharedModule } from '../../shared/shared.module';
 import { LoginRoutingModule } from './login-routing.module';
 
 
@@ -15,7 +15,8 @@ import { LoginRoutingModule } from './login-routing.module';
   imports: [
     CommonModule,
     LoginRoutingModule,
-    FormsModule
+    SharedModule,
+    ReactiveFormsModule
   ]
 })
 export class LoginModule { }

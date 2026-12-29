@@ -1,62 +1,47 @@
-<app-navbar />
-<div class="container-fluid" style="background: linear-gradient(135deg, #072540, #79ACEE, #81CEDE, #C3E8EB);">
-  <div class="row">
-    <div class="col-sm-12 my-3">
-      <div class="main-content">
-        <div class="d-flex justify-content-between align-items-center" style="padding-bottom: 12px;">
-          <h2 style="margin-bottom: 0">หากิจกรรม</h2>
-          <div class="d-flex">
-            <input type="text" class="form-control" placeholder="ค้นหากิจกรรม"
-              style="border-radius: 100px; margin-right: 10px" [(ngModel)]="searchTerm"
-              (input)="onSearchEvent()" />
-            <button type="button" class="btn btn-primary" (click)="onMyEvent()"
-            style="width: 200px; border-radius: 100px;">กิจกรรมของฉัน</button>
-          </div>
-        </div>
-        <div class="card" style="border-radius: 10px;">
-          <div class="card-body">
-            <div class="card-deck">
-              @for (item of filteredEvents; track item) {
-                <div class="card card-hover"
-                  style="margin: 15px; flex-basis: calc(33.3333% - 30px); box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);">
-                  <img class="card-img-top" [src]="item.image" alt="Event image"
-                    style="max-height: 200px; object-fit: cover;">
-                  <div class="card-body">
-                    <h5 class="card-title">กิจกรรม{{item.name}}</h5>
-                    <p class="card-text">สถานที่ {{item.location}}</p>
-                    <p class="card-text"><small class="text-muted">จัดวันที่
-                    {{item.date_time | thaiDateTime}}</small></p>
-                  </div>
-                  <div class="card-footer text-right">
-                    <button type="button" class="btn btn-mean"
-                      (click)="onEventInfo(item._id)">
-                      ดูข้อมูลเพิ่มเติม
-                    </button>
-                  </div>
-                </div>
-              }
-            </div>
-          </div>
-        </div>
-        <nav aria-label="Page navigation">
-          <ul class="pagination justify-content-end mb-0 mt-3">
-            <li class="page-item" [class.disabled]="currentPage === 1">
-              <a class="page-link" (click)="changePage(currentPage - 1)">หน้าก่อน</a>
-            </li>
-
-            @for (page of getVisiblePages(); track page) {
-              <li class="page-item"
-                [class.active]="page === currentPage">
-                <a class="page-link" (click)="changePage(page)">{{ page }}</a>
-              </li>
+<div class="campus">
+  <app-campus-navbar />
+  <main class="campus-page">
+    <h1>กิจกรรมทั้งหมด</h1>
+    @switch (state) {
+      @case ('loading') {
+        <p>กำลังโหลดกิจกรรม</p>
+      }
+      @case ('failed') {
+        <p class="campus-error" role="alert">โหลดกิจกรรมไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง</p>
+        <div><button type="button" class="campus-button secondary" (click)="load()">โหลดอีกครั้ง</button></div>
+      }
+      @default {
+        <div class="campus-page-head">
+          <div class="campus-tabs" role="group" aria-label="เลือกช่วงเวลา">
+            @for (tab of tabs; track tab.past) {
+              <button type="button" [attr.aria-pressed]="tab.past === showPast" (click)="selectTab(tab.past)">
+                {{ tab.name }} {{ tab.count }}
+              </button>
             }
-
-            <li class="page-item" [class.disabled]="currentPage === totalPages">
-              <a class="page-link" (click)="changePage(currentPage + 1)">หน้าถัดไป</a>
-            </li>
-          </ul>
-        </nav>
-      </div>
-    </div>
-  </div>
+          </div>
+          <div class="campus-field">
+            <label for="search">ค้นหาชื่อกิจกรรมหรือสถานที่</label>
+            <input id="search" type="search" [(ngModel)]="search" (ngModelChange)="refresh()">
+          </div>
+        </div>
+        @for (item of found.slice(0, limit); track item.event._id) {
+          <app-event-row [item]="item" [members]="members[item.event._id]">
+            <div class="campus-actions">
+              <a class="campus-button secondary" [routerLink]="['/event/info', item.event._id]">
+                {{ item.hasStarted || item.isMine ? 'ดูรายละเอียด' : 'ดูรายละเอียดและเข้าร่วม' }}
+              </a>
+            </div>
+          </app-event-row>
+        } @empty {
+          <p class="empty">{{ search ? 'ไม่มีกิจกรรมที่ตรงกับคำค้น'
+            : showPast ? 'ยังไม่มีกิจกรรมที่ผ่านไปแล้ว' : 'ยังไม่มีใครชวนไปไหน ปักหมุดกิจกรรมแรกได้เลย' }}</p>
+        }
+        @if (found.length > limit) {
+          <div><button type="button" class="campus-button secondary" (click)="showMore()">
+            ดูเพิ่มอีก {{ found.length - limit }} กิจกรรม
+          </button></div>
+        }
+      }
+    }
+  </main>
 </div>

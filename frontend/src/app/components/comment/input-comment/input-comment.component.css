@@ -1,69 +1,70 @@
-.btn-mean {
-    background-color: #194d7a;
-    color: white;
+section,
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.btn-mean:hover {
-    background-color: #123f66 !important;
+section {
+  gap: 16px;
+  padding-top: 18px;
+  border-top: 1.5px solid var(--ink);
 }
 
-.card {
-    display: flex;
-    flex-wrap: wrap;
-    animation: floatUp 0.8s ease-out;
+h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
 }
 
-.Part-reply-comment {
-    display: flex;
-    flex-direction: row;
-    justify-content: flex-end;
-    width: 100%;
-    height: 100%;
+form > button {
+  align-self: flex-start;
 }
 
-.Part-reply-comment-input {
-    margin-right: 10px;
-    width: 85%;
-    height: 100%;
+.entry {
+  display: flex;
+  gap: 12px;
 }
 
-.reply-input {
-    width: 100%;
-    height: 38px;
-    border-radius: 4px;
-    padding: 10px;
-    border: none;
+.entry img,
+.no-picture {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--land);
+  object-fit: cover;
 }
 
-.Part-reply-comment-button {
-    width: 15%;
+.text {
+  flex: 1;
+  min-width: 0;
 }
 
-.reply-button {
-    width: 100%;
+.comment {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
-@media (max-width: 1000px) {
-    .Part-reply-comment{
-        flex-direction: column;
-    }
-    .Part-reply-comment-input{
-        width: 100%;
-        margin-bottom: 8px;
-    }
-    .Part-reply-comment-button{
-        width: 100%;
-    }
+.reply {
+  margin-left: 26px;
+  padding-left: 14px;
+  border-left: 3px solid var(--land);
 }
 
+.actions {
+  display: flex;
+  gap: 16px;
+  min-height: 14px;
+}
 
-@keyframes floatUp {
-    0% {
-        opacity: 0;
-        transform: translateY(20px);
-    }
-    100% {
-        opacity: 1;
-        transform: translateY(0);
-    }
+.actions button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
 }

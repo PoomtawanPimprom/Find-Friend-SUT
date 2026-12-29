@@ -1,7 +1,8 @@
 import { Directive, ElementRef, inject, OnInit } from '@angular/core';
 import { AbstractControl, FormBuilder, ValidationErrors, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
-import { MapHighlight, MapPin } from '../components/campus-map/campus-map.component';
+import { MapPin } from '../components/campus-map/campus-map.component';
+import { MapHighlight } from '../components/campus-picture/campus-picture.component';
 import { CustomValidators } from '../customs/customValidators';
 import { FORBIDDEN_WORDS } from '../customs/forbiddenWords';
 import { handleFileChange } from '../customs/imageUtils';
@@ -192,7 +193,7 @@ export abstract class EventFormBase implements OnInit {
     // "Not in the past" depends on the clock, so it is checked again
     this.eventForm.updateValueAndValidity();
     if (this.eventForm.invalid) {
-      this.scrollTo('.error:not(:empty)');
+      this.scrollTo('.campus-error:not(:empty)');
       return;
     }
     if (this.saving) return;

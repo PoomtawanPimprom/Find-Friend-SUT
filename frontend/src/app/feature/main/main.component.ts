@@ -1,28 +1,19 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { MapHighlight, MapPin } from '../../components/campus-map/campus-map.component';
+import { MapPin } from '../../components/campus-map/campus-map.component';
+import { MapHighlight } from '../../components/campus-picture/campus-picture.component';
 import { Event } from '../../interfaces/event.model';
 import { EventMember, JOINED_STATUS } from '../../interfaces/participant.model';
 import { EventService } from '../../service/event/event.service';
 import { ParticipantService } from '../../service/participant/participant.service';
 import { SessionService } from '../../service/session/session.service';
-import { CAMPUS_PLACES, CampusPlace, findCampusPlace } from '../../shared/campus-places';
-import { addDays, buildWeek, parseDateKey, startOfWeek, toDateKey, toTimeLabel, WeekDay, weekLabel } from '../../shared/week';
+import { CAMPUS_PLACES, CampusPlace } from '../../shared/campus-places';
+import { PlannedEvent, planEvents } from '../../shared/plan';
+import { addDays, buildWeek, parseDateKey, startOfWeek, toDateKey, WeekDay, weekLabel } from '../../shared/week';
 
 /** Events listed under a day before the rest is folded into "+ อีก n". */
 const EVENTS_PER_DAY = 3;
 const CHIPS_PER_PIN = 2;
-const FACES_PER_EVENT = 5;
-
-/** An event with what the week and the map need to know about it. */
-interface PlannedEvent {
-  event: Event;
-  day: WeekDay;
-  time: string;
-  place?: CampusPlace;
-  hasStarted: boolean;
-  isMine: boolean;
-}
 
 type Selection =
   // onlyDay: leave the pins of the other days out of the map
@@ -118,20 +109,6 @@ export class MainComponent implements OnInit {
     return !!this.members[event._id]?.some(member => member._id === this.userId);
   }
 
-  faces({ event }: PlannedEvent): EventMember[] {
-    return (this.members[event._id] ?? []).slice(0, FACES_PER_EVENT);
-  }
-
-  /** Example: "บอส ต้นกล้า และอีก 3 คน ไป" */
-  membersLabel({ event }: PlannedEvent): string {
-    const members = this.members[event._id];
-    if (!members) return '';
-    if (members.length === 0) return 'ยังไม่มีใครลงชื่อไป';
-    const names = members.slice(0, FACES_PER_EVENT).map(member => member._id === this.userId ? 'ฉัน' : member.name);
-    const others = members.length - names.length;
-    return `${names.join(' ')}${others ? ` และอีก ${others} คน` : ''} ไป`;
-  }
-
   toggleJoin(item: PlannedEvent): void {
     const eventId = item.event._id;
     if (!this.userId || this.savingEventId) return;
@@ -176,24 +153,8 @@ export class MainComponent implements OnInit {
   }
 
   private planWeek(): void {
-    const now = new Date();
-    const days = new Map(buildWeek(this.monday, now).map(day => [day.key, day]));
-    this.planned = this.events
-      .map(event => ({ event, date: new Date(event.date_time) }))
-      .filter(({ date }) => !isNaN(date.getTime()))
-      .sort((a, b) => a.date.getTime() - b.date.getTime())
-      .flatMap(({ event, date }) => {
-        const day = days.get(toDateKey(date));
-        if (!day) return [];
-        return [{
-          event,
-          day,
-          time: toTimeLabel(date),
-          place: findCampusPlace(event.location),
-          hasStarted: date < now,
-          isMine: event.creator === this.userId
-        }];
-      });
+    const keys = buildWeek(this.monday).map(day => day.key);
+    this.planned = planEvents(this.events, this.userId).filter(item => keys.includes(item.day.key));
   }
 
   /** Works out everything the page shows from the week and the selection. */

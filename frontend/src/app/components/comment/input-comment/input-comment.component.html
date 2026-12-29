@@ -1,223 +1,82 @@
-<div class="card" style="box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);">
-  <div style="margin: 16px;">
-    <form [formGroup]="newCommentForm">
-      <textarea id="description" class="form-control" style="padding: 10px;" rows="2"
-      formControlName="inputComment"></textarea>
+<section>
+  <h2>ความคิดเห็น {{ comments.length || '' }}</h2>
 
-
-    </form>
-    <!-- validate -->
-    @if (newCommentForm.get('inputComment')?.touched && newCommentForm.get('inputComment')?.errors?.['required']) {
-      <div
-        class="text-danger" style="margin-top: 5px;">
-        กรุณาระบุความคิดเห็น
-      </div>
+  <form (ngSubmit)="createComment()">
+    <div class="campus-field">
+      <label for="new-comment">ถามหรือบอกคนที่จะไป</label>
+      <textarea id="new-comment" rows="2" [formControl]="newComment" aria-describedby="new-comment-error"></textarea>
+      <p class="campus-error" id="new-comment-error" aria-live="polite">{{ errorOf(newComment) }}</p>
+    </div>
+    @if (failed === 'new') {
+      <p class="campus-error" role="alert">โพสต์ไม่สำเร็จ ลองอีกครั้ง</p>
     }
-    @if (newCommentForm.get('inputComment')?.hasError('forbiddenWords')) {
-      <div class="text-danger">
-        โปรดแสดงความคิดเห็นอย่างสุภาพ
-      </div>
-    }
+    <button type="submit" class="campus-button secondary" [disabled]="saving">โพสต์ความคิดเห็น</button>
+  </form>
 
-    <div class="d-flex justify-content-end mt-2 mb-2">
-      <button class="btn btn-primary" style="margin-right: 10px; display: flex;" type="button"
-        data-toggle="collapse" data-target="#commentExample" aria-expanded="false"
-        aria-controls="commentExample"
-
-        (click)="togglePreview()">
-        <div style="margin-right: 4px;">ตัวอย่าง</div>
-        <div style="display: flex; justify-content: center; text-align: center; ">
-          @if (!isPreviewVisible) {
-            <i class="bi bi-caret-down"></i>
-          }
-          @if (isPreviewVisible) {
-            <i class="bi bi-caret-up"></i>
-          }
+  @for (comment of comments; track comment._id) {
+    <article>
+      <ng-container [ngTemplateOutlet]="entry" [ngTemplateOutletContext]="{ $implicit: comment, isReply: false }" />
+      @for (reply of comment.replies; track reply._id) {
+        <div class="reply">
+          <ng-container [ngTemplateOutlet]="entry" [ngTemplateOutletContext]="{ $implicit: reply, isReply: true }" />
         </div>
-      </button>
-      <button class="btn btn-mean"
-        [disabled]="newCommentForm.invalid"
-      (click)="createComment()">โพสต์ความคิดเห็น</button>
-    </div>
-    <div class="collapse" id="commentExample">
-      <component-show-comment [comment]="newCommentForm.get('inputComment')?.value" />
-    </div>
-    <div>
-      <div>
-        <!-- map comment -->
-        @for (comment of comments; track comment) {
-          <div class="card mb-2"
-            style="box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); padding: 10px; display: flex; flex-direction: column; background-color: #123f66; flex-wrap: unset;">
-            <div class="card-body" style="padding: 10px;">
-              <div style="display: flex; margin-bottom: 0.5rem; align-items: center; text-align: center;">
-                <div class="rounded-circle"
-                  style="height: 40px; width: 40px; margin-right: 10px; overflow: hidden; border: 2px solid white;">
-                  <img [src]="comment.userId.image" style="height: 100%; width: 100%; object-fit: cover;">
-                </div>
-                <div style="display: flex; width: 20% ; margin-right: 10px; color: white;">
-                  {{ comment.userId.name}}
-                </div>
-                <div
-                  style="display: flex; width: 70%; justify-content: end; align-items: center; border-radius: 100%;">
-                  <div class="dropdown">
-                    @if (isCurrentUser(comment.userId._id)) {
-                      <button
-                        style="background-color: white; border: 0px; border-radius: 100%; border: none;"
-                        type="button" data-toggle="dropdown" aria-expanded="false"
-                        (click)="selectCommentToEdit(comment._id)">
-                        <i class="bi bi-three-dots"></i>
-                      </button>
-                    }
-                    <div class="dropdown-menu  dropdown-menu-right"
-                      style="padding: 0; width: 100px; min-width: auto;">
-                      <button class="dropdown-item text-primary btn-sm" data-toggle="modal"
-                        data-target="#staticBackdrop"
-                        style="padding-left: 10px; padding-right: 10px;"
-                      (click)="fillEditForm(comment.comment)">แก้ไข</button>
-                      <button class="dropdown-item text-danger btn-sm" data-toggle="modal"
-                        data-target="#deleteModal" style="padding-left: 10px; padding-right: 10px;"
-                        (click)="selectCommentToDelete(comment._id)">
-                      ลบ</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div style="display: flex; flex-direction: column;  word-wrap: normal;">
-                <div class="card "
-                  style="padding: 10px; display: flex; flex-direction: column; margin-bottom: 10px; ">
-                  <div style="overflow-wrap: break-word; word-break: break-work; white-space: pre-wrap;">
-                  {{comment.comment}}</div>
-                </div>
-                <!-- reply -->
-                <div class="Part-reply-comment">
-                  <div class="Part-reply-comment-input">
-                    <form [formGroup]="replyForm">
-                      <input type="text" class="reply-input" placeholder="ตอบกลับ..."
-                        formControlName="replyComment">
-                    </form>
-                  </div>
-                  <div class="Part-reply-comment-button">
-                    <button class="btn btn-primary reply-button"
-                      [disabled]="replyForm.invalid"
-                    (click)="createReply(comment._id)">ตอบกลับ</button>
-                  </div>
-                </div>
-              </div>
-              <!-- show reply comment -->
-              @if (comment.replies && comment.replies.length > 0) {
-                <div>
-                  @for (data of comment.replies; track data) {
-                    <div class="card mb-2"
-                      style="box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); padding: 10px; display: flex; flex-direction: column; margin-top: 10px;">
-                      <div style="padding: 0px;">
-                        <div
-                          style="display: flex; margin-bottom: 0.5rem; align-items: center; text-align: center;">
-                          <div class="rounded-circle"
-                            style="height: 40px; width: 40px; margin-right: 10px; overflow: hidden;">
-                            <img [src]="data.userId.image" alt=""
-                              style="height: 100%; width: 100%; object-fit: cover;">
-                          </div>
-                          <div style="display: flex; width: 20% ; margin-right: 10px;">
-                            {{ data.userId.name}}
-                          </div>
-                          <div
-                            style="display: flex; width: 70%; justify-content: end; align-items: center;">
-                            <div class="dropdown">
-                              @if (isCurrentUser(data.userId._id)) {
-                                <button
-                                  style="background-color: white; border: 0px;" type="button"
-                                  data-toggle="dropdown" aria-expanded="false"
-                                  (click)="selectCommentToEdit(data._id)">
-                                  <i class="bi bi-three-dots"></i>
-                                </button>
-                              }
-                              <div class="dropdown-menu  dropdown-menu-right"
-                                style="padding: 0; width: 100px; min-width: auto;">
-                                <button class="dropdown-item text-primary btn-sm"
-                                  data-toggle="modal" data-target="#staticBackdrop"
-                                  style="padding-left: 10px; padding-right: 10px;"
-                                (click)="fillEditForm(data.comment)">แก้ไข</button>
-                                <button class="dropdown-item text-danger btn-sm" data-toggle="modal"
-                                  data-target="#deleteModal"
-                                  style="padding-left: 10px; padding-right: 10px;"
-                                  (click)="selectCommentToDelete(data._id)">
-                                ลบ</button>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                        <div style="display: flex; flex-direction: column;  word-wrap: normal;">
-                          <div class="card "
-                            style="padding: 10px; display: flex; flex-direction: column; margin-bottom: 10px; ">
-                            <div
-                              style="overflow-wrap: break-word; word-break: break-work; white-space: pre-wrap;">
-                            {{data.comment}}</div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  }
-                </div>
-              }
-              <!-- Modal edit -->
-              <div class="modal fade" id="staticBackdrop" data-backdrop="static" data-keyboard="false"
-                tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
-                <div class="modal-dialog modal-dialog-centered">
-                  <div class="modal-content">
-                    <div class="modal-header">
-                      <h5 class="modal-title" id="staticBackdropLabel">แก้ไขความเห็น</h5>
-                      <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                        <span aria-hidden="true">&times;</span>
-                      </button>
-                    </div>
-                    <div class="modal-body">
-                      แก้ไขความเห็น
-                      <form [formGroup]="editCommentForm">
-                        <textarea id="description" class="form-control" style="padding: 10px;"
-                        rows="2" formControlName="Commentupdate"></textarea>
-                      </form>
-                    </div>
-                    <div class="modal-footer">
-                      <button type="button" class="btn btn-secondary"
-                      data-dismiss="modal">ปิด</button>
-                      <button type="button" class="btn btn-primary" data-dismiss="modal"
-                        [disabled]="editCommentForm.invalid"
-                      (click)="updateComment()">ตกลง</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <!-- Modal delete -->
-              <div class="modal fade" id="deleteModal" data-backdrop="static" data-keyboard="false"
-                tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
-                <div class="modal-dialog modal-dialog-centered">
-                  <div class="modal-content">
-                    <div class="modal-header">
-                      <h5 class="modal-title" id="staticBackdropLabel">คุณต้องการลบคอมเมนต์ใช่หรือไม่
-                      </h5>
-                      <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                        <span aria-hidden="true">&times;</span>
-                      </button>
-                    </div>
-                    <div class="modal-body">
-                      <div style="display: flex; flex-direction: row; justify-content: end;">
-                        <div style="margin-right: 1rem;">
-                          <button type="button" class="btn btn-secondary"
-                          data-dismiss="modal">ปิด</button>
-                        </div>
-                        <div>
-                          <button type="button" class="btn btn-danger" data-dismiss="modal"
-                          (click)="deleteComment()">ตกลง</button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+      }
+    </article>
+  } @empty {
+    <p>ยังไม่มีใครแสดงความคิดเห็น</p>
+  }
+</section>
+
+<ng-template #entry let-comment let-isReply="isReply">
+  <div class="entry">
+    @if (comment.userId?.image) {
+      <img [src]="comment.userId.image" alt="">
+    } @else {
+      <span class="no-picture"></span>
+    }
+    <div class="text">
+      <b>{{ comment.userId?.name || 'ผู้ใช้ที่ลบบัญชีแล้ว' }}</b>
+      @if (!isOpen('edit', comment)) {
+        <p class="comment">{{ comment.comment }}</p>
+      }
+      @if (open?.id === comment._id) {
+        @if (open?.action === 'delete') {
+          <div class="campus-confirm" role="alert">
+            <p>ลบความคิดเห็นนี้{{ comment.replies?.length ? 'และคำตอบทั้งหมด' : '' }}ใช่ไหม</p>
+            <div class="campus-actions">
+              <button type="button" class="campus-button danger" [disabled]="saving" (click)="saveOpen()">ลบความคิดเห็น</button>
+              <button type="button" class="campus-button secondary" (click)="cancel()">เก็บไว้</button>
             </div>
           </div>
+        } @else {
+          <form (ngSubmit)="saveOpen()">
+            <div class="campus-field">
+              <label for="open-text">{{ open?.action === 'edit' ? 'แก้ไขความคิดเห็น' : 'ตอบกลับ' }}</label>
+              <textarea id="open-text" rows="2" [formControl]="openText" aria-describedby="open-text-error"></textarea>
+              <p class="campus-error" id="open-text-error" aria-live="polite">{{ errorOf(openText) }}</p>
+            </div>
+            <div class="campus-actions">
+              <button type="submit" class="campus-button" [disabled]="saving">
+                {{ open?.action === 'edit' ? 'บันทึก' : 'ส่งคำตอบ' }}
+              </button>
+              <button type="button" class="campus-button secondary" (click)="cancel()">ยกเลิก</button>
+            </div>
+          </form>
         }
-      </div>
+        @if (failed === 'open') {
+          <p class="campus-error" role="alert">บันทึกไม่สำเร็จ ลองอีกครั้ง</p>
+        }
+      } @else {
+        <div class="actions">
+          @if (!isReply) {
+            <button type="button" (click)="start('reply', comment)">ตอบกลับ</button>
+          }
+          @if (isMine(comment)) {
+            <button type="button" (click)="start('edit', comment)">แก้ไข</button>
+            <button type="button" (click)="start('delete', comment)">ลบ</button>
+          }
+        </div>
+      }
     </div>
   </div>
-</div>
+</ng-template>
