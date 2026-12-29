@@ -73,6 +73,18 @@ describe('EventCreateComponent', () => {
     expect(component.eventForm.value).toEqual(jasmine.objectContaining({ name: '', place: '', date: '2027-01-16' }));
   });
 
+  it('says that a file is not a picture, and takes it out of the form', async () => {
+    const input = page().querySelector<HTMLInputElement>('#image')!;
+    const files = new DataTransfer();
+    files.items.add(new File(['not a picture'], 'broken.jpg', { type: 'image/jpeg' }));
+    input.files = files.files;
+    input.dispatchEvent(new Event('change'));
+    for (let i = 0; i < 100 && !component.imageFailed; i++) await new Promise(resolve => requestAnimationFrame(resolve));
+    fixture.detectChanges();
+    expect(errors()).toEqual(['เปิดไฟล์นี้ไม่ได้ จึงยังไม่ได้ใส่รูปนี้ ลองเลือกรูปอื่น']);
+    expect(input.files!.length).toBe(0);
+  });
+
   it('keeps what was typed when saving fails', () => {
     spyOn(console, 'error');
     component.eventForm.patchValue({ name: 'x', description: 'x', place: 'market', time: '18:00' });

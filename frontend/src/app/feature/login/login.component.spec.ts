@@ -55,6 +55,22 @@ describe('LoginComponent', () => {
     expect(navigate).toHaveBeenCalledOnceWith('/event/info/a');
   });
 
+  it('opens the map when the page the user came from does not exist', async () => {
+    spyOnProperty(TestBed.inject(ActivatedRoute).snapshot, 'queryParamMap')
+      .and.returnValue(convertToParamMap({ next: '/no-such-page' }));
+    navigate.and.callFake(async (url: string) => {
+      if (url !== '/main') throw new Error('Cannot match any routes');
+      return true;
+    });
+    fixture = TestBed.createComponent(LoginComponent);
+    fixture.detectChanges();
+    fixture.componentInstance.form.controls.password.setValue('test-only');
+    submit();
+    http.expectOne({ method: 'POST' }).flush({ state: true, token: 't', result: { _id: 'me', userId: 1 } });
+    await fixture.whenStable();
+    expect(navigate.calls.allArgs()).toEqual([['/no-such-page'], ['/main']]);
+  });
+
   it('tells a wrong password from an unknown user', () => {
     fixture.componentInstance.form.controls.password.setValue('test-only');
     submit();

@@ -12,6 +12,7 @@ const Friend = require('../models/friend');
 const Event = require('../models/event');
 const Comment = require('../models/comment');
 const Participant = require('../models/participant');
+const nextSequentialId = require('../utils/nextSequentialId');
 
 const ME = String(new mongoose.Types.ObjectId());
 const OTHER = String(new mongoose.Types.ObjectId());
@@ -120,7 +121,7 @@ test('new events and comments belong to the token user, whatever the body says',
     stub(Event, 'findOne', null);
     mock.method(Event.prototype, 'save', async () => {});
     mock.method(Comment.prototype, 'save', async function () { return this; });
-    stub(Comment, 'findByIdAndUpdate', {});
+    stub(Comment, 'findByIdAndUpdate', { _id: ITEM });
     stub(Comment, 'exists', { _id: ITEM });
     stub(Event, 'exists', { _id: ITEM });
 
@@ -304,8 +305,14 @@ test('nobody comments on an event or a comment that is gone', async () => {
 test('deleting an event deletes its participants, comments and replies', async () => {
     const reply = new mongoose.Types.ObjectId();
     stub(Event, 'findById', { _id: ITEM, creator: ME });
-    stub(Event, 'findByIdAndDelete', {});
+    const remove = stub(Event, 'findByIdAndDelete', {});
     stub(Comment, 'find', [{ replies: [reply] }, { replies: [] }]);
+    const failing = mock.method(Participant, 'deleteMany', async () => { throw new Error('no database'); });
+    stub(Comment, 'deleteMany', {});
+    assert.equal((await call('DELETE', `/event/${ITEM}`)).status, 400);
+    assert.equal(remove.mock.callCount(), 0);
+    failing.mock.restore();
+
     const participants = stub(Participant, 'deleteMany', {});
     const comments = stub(Comment, 'deleteMany', {});
     assert.equal((await call('DELETE', `/event/${ITEM}`)).status, 200);
@@ -352,6 +359,11 @@ test('signing up checks the details and survives two people at the same moment',
     failures = [error('email')];
     const taken = await signUp();
     assert.deepEqual([taken.status, taken.body.message], [400, 'ชื่อผู้ใช้หรืออีเมลถูกใช้งานแล้ว']);
+
+    failures = Array.from({ length: 5 }, () => error('userId'));
+    assert.equal((await signUp()).status, 503);
+    assert.equal((await signUp({ password: 'ก'.repeat(24) })).status, 200);
+    assert.equal((await signUp({ password: 'ก'.repeat(25) })).status, 400);
 });
 
 test('guessing a password stops after ten failures, for that user only', async () => {
@@ -362,6 +374,58 @@ test('guessing a password stops after ten failures, for that user only', async (
     for (let i = 0; i < 10; i++) assert.equal(await signIn('victim', 'nope'), 200);
     assert.equal(await signIn('victim', 'secret'), 429);
     assert.equal(await signIn('someone else', 'secret'), 200);
+});
+
+test('guessing does not get further with many requests at once or a username that is not text', async () => {
+    const password = await bcrypt.hash('secret', 4);
+    const lookup = mock.method(User.collection, 'findOne', async () => ({ _id: ME, userId: 1, username: 'x', password }));
+    const signIn = async (username, guess = 'nope') =>
+        (await call('POST', '/signin', { body: { username, password: guess }, userId: null })).status;
+
+    const statuses = await Promise.all(Array.from({ length: 40 }, () => signIn('crowd')));
+    assert.equal(statuses.filter(status => status === 200).length, 10);
+    assert.equal(statuses.filter(status => status === 429).length, 30);
+    assert.equal(lookup.mock.callCount(), 10);
+
+    // Mongoose would look for the user "crowd"
+    assert.equal(await signIn({ _id: 'crowd', n: 1 }, 'secret'), 404);
+    for (const username of [123, ['crowd'], null, undefined]) assert.equal(await signIn(username), 404);
+    assert.equal(lookup.mock.callCount(), 10);
+});
+
+test('only wrong passwords count as guessing', async () => {
+    const password = await bcrypt.hash('secret', 4);
+    const signIn = async (guess) =>
+        (await call('POST', '/signin', { body: { username: 'careless', password: guess }, userId: null })).status;
+    let findUser = async () => null;
+    mock.method(User.collection, 'findOne', () => findUser());
+    for (let i = 0; i < 12; i++) assert.equal(await signIn('nope'), 404);
+    findUser = async () => { throw new Error('no database'); };
+    for (let i = 0; i < 12; i++) assert.equal(await signIn('nope'), 500);
+    findUser = async () => ({ _id: ME, userId: 1, username: 'careless', password });
+    for (let i = 0; i < 9; i++) assert.equal(await signIn('nope'), 200);
+    assert.equal(await signIn('secret'), 200);
+    // Signing in starts the count again
+    for (let i = 0; i < 10; i++) assert.equal(await signIn('nope'), 200);
+    assert.equal(await signIn('secret'), 429);
+});
+
+test('a reply is not kept when its comment is deleted at the same moment', async () => {
+    stub(Comment, 'exists', { _id: ITEM });
+    mock.method(Comment.prototype, 'save', async function () { return this; });
+    stub(Comment, 'findByIdAndUpdate', null);
+    const remove = stub(Comment, 'findByIdAndDelete', {});
+    assert.equal((await call('POST', '/comment/reply', { body: { comment: 'x', objParentComment: ITEM } })).status, 404);
+    assert.equal(remove.mock.callCount(), 1);
+});
+
+test('the highest number is looked up with the index, the highest text by its number', async () => {
+    const users = mock.method(User.collection, 'findOne', async () => ({ userId: 9 }));
+    assert.equal(await nextSequentialId(User, 'userId'), 10);
+    assert.equal(users.mock.calls[0].arguments[1].collation, undefined);
+    const events = mock.method(Event.collection, 'findOne', async () => ({ eventId: '10' }));
+    assert.equal(await nextSequentialId(Event, 'eventId'), 11);
+    assert.equal(events.mock.calls[0].arguments[1].collation.numericOrdering, true);
 });
 
 test('an email address that is taken is told apart from other problems', async () => {

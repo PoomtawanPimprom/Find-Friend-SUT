@@ -5,7 +5,7 @@ import { MapPin } from '../components/campus-map/campus-map.component';
 import { MapHighlight } from '../components/campus-picture/campus-picture.component';
 import { CustomValidators } from '../customs/customValidators';
 import { FORBIDDEN_WORDS } from '../customs/forbiddenWords';
-import { handleFileChange } from '../customs/imageUtils';
+import { handleFileChange, UNREADABLE_IMAGE } from '../customs/imageUtils';
 import { Event } from '../interfaces/event.model';
 import { EventService } from '../service/event/event.service';
 import { SessionService } from '../service/session/session.service';
@@ -139,7 +139,11 @@ export abstract class EventFormBase implements OnInit {
 
   onFileChange(event: any): void {
     this.imageFailed = false;
-    handleFileChange(event, base64 => this.imageBase64 = base64, () => this.imageFailed = true);
+    handleFileChange(event, base64 => this.imageBase64 = base64, () => {
+      this.imageFailed = true;
+      // Otherwise the name of the file stays beside the button, as if it was going to be saved
+      this.eventForm.controls.image.reset();
+    });
   }
 
   /** Message under a field. Appears once the user has tried to save, or at once for a wrong file. */
@@ -147,7 +151,7 @@ export abstract class EventFormBase implements OnInit {
     if (!this.submitted && field !== 'image') return '';
     const error = Object.keys(this.eventForm.controls[field].errors ?? {})[0];
     if (error) return ERROR_MESSAGES[field][error];
-    if (field === 'image' && this.imageFailed) return 'เปิดรูปนี้ไม่ได้ ลองเลือกรูปอื่น';
+    if (field === 'image' && this.imageFailed) return UNREADABLE_IMAGE;
     return field === 'time' && this.eventForm.hasError('pastDate') ? 'เวลานี้ผ่านไปแล้ว เลือกเวลาใหม่' : '';
   }
 

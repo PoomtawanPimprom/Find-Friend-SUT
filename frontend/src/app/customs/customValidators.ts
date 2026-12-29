@@ -20,6 +20,11 @@ export class CustomValidators {
     };
   }
 
+  /** Passwords are limited in bytes: a Thai letter takes 3. */
+  static maxBytes(max: number): (control: AbstractControl) => ValidationErrors | null {
+    return ({ value }) => new TextEncoder().encode(value ?? '').length > max ? { maxBytes: true } : null;
+  }
+
   static notPastDate(control: AbstractControl): ValidationErrors | null {
     const inputDate = new Date(control.value);
     const today = new Date();

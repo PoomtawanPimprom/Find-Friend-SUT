@@ -28,7 +28,7 @@
           submitted && form.controls.email.invalid ? 'ใส่อีเมลแบบ name@example.com' : '' }}</p>
       </div>
       <app-password-field [control]="form.controls.password" autocomplete="new-password"
-        [error]="submitted && form.controls.password.invalid ? 'ใส่รหัสผ่านอย่างน้อย 8 ตัวอักษร' : ''" />
+        [error]="passwordError" />
       @if (error) {
         <p class="campus-error" role="alert">{{ error }}</p>
       }

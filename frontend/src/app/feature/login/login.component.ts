@@ -49,8 +49,7 @@ export class LoginComponent implements OnInit {
         const { _id, userId } = response.result;
         this.session.rememberUsername(rememberMe ? username : null);
         this.session.start({ token: response.token, _id, userId, username });
-        // Always a page of this site: the router does not leave it
-        this.router.navigateByUrl(this.params.get('next') || '/main');
+        this.openPage(this.params.get('next') || '/main');
       },
       error: (error) => {
         this.saving = false;
@@ -60,5 +59,15 @@ export class LoginComponent implements OnInit {
           : 'เข้าสู่ระบบไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง';
       }
     });
+  }
+
+  /** Always a page of this site: the router does not leave it. */
+  private async openPage(url: string): Promise<void> {
+    try {
+      await this.router.navigateByUrl(url);
+    } catch {
+      // A broken link, to a page that does not exist
+      await this.router.navigateByUrl('/main');
+    }
   }
 }

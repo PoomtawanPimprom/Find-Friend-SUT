@@ -21,7 +21,7 @@
               <label for="image">รูปโปรไฟล์</label>
               <input id="image" type="file" accept="image/*" (change)="onFileChange($event)"
                 aria-describedby="image-error">
-              <p class="campus-error" id="image-error" aria-live="polite">{{ imageFailed ? 'เปิดรูปนี้ไม่ได้ ลองเลือกรูปอื่น' : '' }}</p>
+              <p class="campus-error" id="image-error" aria-live="polite">{{ imageFailed ? unreadableImage : '' }}</p>
             </div>
           </div>
           <div class="grid">

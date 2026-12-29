@@ -27,4 +27,14 @@ describe('RegisterComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('ใส่รหัสผ่านอย่างน้อย 8 ตัวอักษร');
     expect(component.saving).toBeFalse();
   });
+
+  it('refuses a Thai password that the server cannot use in full', () => {
+    component.form.setValue({ username: 'me', email: 'me@example.com', password: 'ก'.repeat(24) });
+    expect(component.form.valid).toBeTrue();
+    component.form.patchValue({ password: 'ก'.repeat(25) });
+    component.onSubmit();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('ภาษาไทยไม่เกิน 24 ตัวอักษร');
+    expect(component.saving).toBeFalse();
+  });
 });

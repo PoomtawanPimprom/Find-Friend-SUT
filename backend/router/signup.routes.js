@@ -15,9 +15,9 @@ const DEFAULT_PROFILE_IMAGE = "https://img5.pic.in.th/file/secure-sv1/360_F_6467
 const getInvalidMessage = ({ username, email, password }) => {
     if (typeof username !== 'string' || !username.trim() || username.length > 30) return 'ชื่อผู้ใช้ยาวได้ 1 ถึง 30 ตัวอักษร';
     if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+$/.test(email)) return 'ใส่อีเมลแบบ name@example.com';
-    // bcrypt ignores everything after 72 bytes
+    // bcrypt ignores everything after 72 bytes, and a Thai letter takes 3
     if (typeof password !== 'string' || password.length < 8 || Buffer.byteLength(password) > 72) {
-        return 'รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร และไม่เกิน 72 ตัวอักษร';
+        return 'รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร และไม่เกิน 72 ตัวอักษร (ภาษาไทยไม่เกิน 24)';
     }
     return null;
 };
@@ -69,7 +69,10 @@ router.post('/', routeHandler(async (req, res) => {
             return res.status(200).json({ state: true, message: "sign up successful" });
         } catch (err) {
             // Someone else signed up at the same moment and got the same userId
-            if (err.code === DUPLICATE_KEY && err.keyPattern?.userId && attempt < SAVE_ATTEMPTS) continue;
+            if (err.code === DUPLICATE_KEY && err.keyPattern?.userId) {
+                if (attempt < SAVE_ATTEMPTS) continue;
+                return res.status(503).json({ state: false, message: 'มีคนสมัครพร้อมกันหลายคน ลองกดสมัครอีกครั้ง' });
+            }
             const message = err.code === DUPLICATE_KEY ? 'ชื่อผู้ใช้หรืออีเมลถูกใช้งานแล้ว' : err.message;
             return res.status(400).json({ state: false, message });
         }

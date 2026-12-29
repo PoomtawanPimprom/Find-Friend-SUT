@@ -3,7 +3,7 @@ import { FormBuilder, Validators } from '@angular/forms';
 import { MapHighlight } from '../../components/campus-picture/campus-picture.component';
 import { CustomValidators } from '../../customs/customValidators';
 import { PROFILE_FORBIDDEN_WORDS } from '../../customs/forbiddenWords';
-import { handleFileChange } from '../../customs/imageUtils';
+import { handleFileChange, UNREADABLE_IMAGE } from '../../customs/imageUtils';
 import { CampusService } from '../../service/campus/campus.service';
 import { PictureService } from '../../service/picture/picture.service';
 import { ProfileService } from '../../service/profile/profile.service';
@@ -43,6 +43,7 @@ export class ProfileComponent implements OnInit {
   private profileService = inject(ProfileService);
   private userId = inject(SessionService).userObjectId || '';
 
+  readonly unreadableImage = UNREADABLE_IMAGE;
   readonly institutes = INSTITUTE_MENU.map(({ name }) => name).filter(name => name !== ALL_INSTITUTES);
   readonly form = inject(FormBuilder).nonNullable.group({
     name: ['', [Validators.required, CustomValidators.forbiddenWords(PROFILE_FORBIDDEN_WORDS), CustomValidators.maxLength(10)]],
@@ -132,7 +133,11 @@ export class ProfileComponent implements OnInit {
     handleFileChange(event, image => {
       this.image = image;
       this.result = undefined;
-    }, () => this.imageFailed = true, PICTURE_SIZE);
+    }, () => {
+      this.imageFailed = true;
+      // Otherwise the name of the file stays beside the button, as if it was going to be saved
+      event.target.value = '';
+    }, PICTURE_SIZE);
   }
 
   onSubmit(): void {

@@ -69,6 +69,18 @@ router.put("/:objectId", authorization, routeHandler(async (req, res) => {
   return res.status(200).json(updatedEvent);
 }, errorObject(400)));
 
+const deleteParticipantsAndComments = async (eventObjectId) => {
+  const eventObjId = String(eventObjectId);
+  const comments = await Comment.find({ eventObjId }).select("replies");
+  const replies = comments.flatMap(comment => comment.replies);
+  await Promise.all([
+    Participant.deleteMany({ eventId: eventObjectId }),
+    Comment.deleteMany({ _id: mongoose.trusted({ $in: replies }) }),
+  ]);
+  // Last, because they are needed to find the replies
+  await Comment.deleteMany({ eventObjId });
+};
+
 // DELETE event by ObjectId (creator only), with its participants and comments
 router.delete("/:objectId", authorization, routeHandler(async (req, res) => {
   const event = await Event.findById(req.params.objectId);
@@ -78,15 +90,11 @@ router.delete("/:objectId", authorization, routeHandler(async (req, res) => {
   if (!isCurrentUser(req, event.creator)) {
     return sendForbidden(res);
   }
-  const eventObjId = String(event._id);
-  const comments = await Comment.find({ eventObjId }).select("replies");
-  const replies = comments.flatMap(comment => comment.replies);
+  // The event goes after them, so that deleting it again works when this fails halfway
+  await deleteParticipantsAndComments(event._id);
   await Event.findByIdAndDelete(event._id);
-  await Promise.all([
-    Participant.deleteMany({ eventId: event._id }),
-    Comment.deleteMany({ _id: mongoose.trusted({ $in: replies }) }),
-    Comment.deleteMany({ eventObjId }),
-  ]);
+  // Once more, for anyone who joined or commented in the meantime
+  await deleteParticipantsAndComments(event._id);
   return res.status(200).json("Delete complete!");
 }, errorObject(400)));
 

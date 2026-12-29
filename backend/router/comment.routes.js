@@ -59,6 +59,11 @@ router.post('/reply', authorization, routeHandler(async (req, res) => {
         { $push: { replies: newComment._id } },
         { new: true }
     );
+    if (!parentComment) {
+        // Deleted in the meantime: nobody would ever see the reply
+        await Comment.findByIdAndDelete(newComment._id);
+        return res.status(404).json({ message: 'Comment not found' });
+    }
     return res.status(201).json({ newComment, parentComment });
 }, errorMessage(400)));
 
