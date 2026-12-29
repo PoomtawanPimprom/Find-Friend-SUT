@@ -1,7 +1,7 @@
 <div class="campus">
   <app-campus-navbar />
 
-  <div class="days" role="group" aria-label="เลือกวัน">
+  <div class="days campus-week-days" role="group" aria-label="เลือกวัน">
     <button type="button" class="day" [class.selected]="!dayKey" [attr.aria-pressed]="!dayKey" (click)="selectDay('')">
       ทุกวัน<span>{{ totalCount ? totalCount + ' คน' : 'ยังว่าง' }}</span>
     </button>
@@ -46,7 +46,7 @@
       }
       @default {
         @for (meeting of meetings; track meeting.id) {
-          <section class="meeting">
+          <section class="meeting campus-enter">
             @if (meeting.highlights.length) {
               <app-campus-picture [highlights]="meeting.highlights" [aspect]="1.8" />
             }

@@ -20,3 +20,10 @@
   background: var(--land);
   object-fit: cover;
 }
+
+/* Also the user's own face, right after joining */
+@media (prefers-reduced-motion: no-preference) {
+  .faces img {
+    animation: campus-join var(--motion-enter) var(--ease-out);
+  }
+}

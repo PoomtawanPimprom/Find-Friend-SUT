@@ -23,14 +23,14 @@ export class CampusPictureComponent implements OnChanges {
 
   readonly size = CAMPUS_MAP_SIZE;
   viewBox = '';
-  areas: { x: number; y: number; rx: number; ry: number; color: string }[] = [];
+  areas: { key: string; x: number; y: number; rx: number; ry: number; color: string }[] = [];
 
   ngOnChanges(): void {
     // Highlights at the same place are drawn as rings around each other
     this.areas = this.highlights.map(({ place, color }, index) => {
       const inside = this.highlights.slice(index + 1).filter(other => other.place === place).length;
       const { x, y, rx, ry } = place.area;
-      return { x, y, rx: rx + inside * RING_WIDTH, ry: ry + inside * RING_WIDTH, color };
+      return { key: `${place.id} ${color} ${inside}`, x, y, rx: rx + inside * RING_WIDTH, ry: ry + inside * RING_WIDTH, color };
     });
     this.viewBox = this.crop().map(value => Math.round(value)).join(' ');
   }

@@ -3,7 +3,7 @@
 
   @for (pin of pins; track pin.place.id) {
     <button type="button" class="pin" [class.selected]="pin.selected" [attr.aria-pressed]="interactive ? pin.selected : null"
-      [disabled]="!interactive"
+      [disabled]="!interactive" [style.--order]="$index"
       [style.left.%]="pin.place.pin.x / size.width * 100" [style.top.%]="pin.place.pin.y / size.height * 100"
       (click)="pinSelect.emit(pin.place)">
       <span class="label">

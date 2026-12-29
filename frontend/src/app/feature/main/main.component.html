@@ -2,7 +2,7 @@
   <app-campus-navbar />
 
   <section class="campus-week" aria-label="กิจกรรมในสัปดาห์">
-    <div class="campus-week-days">
+    <div class="campus-week-days" [class]="weekMove">
       @for (day of days; track day.key) {
         <div class="day" [appKeepInView]="day.selected" [class.selected]="day.selected" [style.background]="day.color">
           <button type="button" class="day-name" [attr.aria-pressed]="day.selected" (click)="selectDay(day)">
@@ -49,7 +49,7 @@
         @default {
           <h2>{{ heading }}</h2>
           @for (item of shown; track item.event._id) {
-            <article>
+            <article class="campus-enter">
               <span class="when" [style.background]="item.day.color">
                 {{ item.day.name }} {{ item.day.dateLabel }} {{ item.time }} น.
               </span>

@@ -19,7 +19,8 @@ const routes: Routes = [
 
 @NgModule({
   // The other pages are fetched once the first one is there, so that opening them does not wait for the network
-  imports: [RouterModule.forRoot(routes, { preloadingStrategy: PreloadAllModules })],
+  // Pages fade into each other in browsers that can do so. campus.css sets the speed.
+  imports: [RouterModule.forRoot(routes, { preloadingStrategy: PreloadAllModules, enableViewTransitions: true })],
   exports: [RouterModule]
 })
 export class AppRoutingModule { }

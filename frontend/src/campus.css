@@ -83,6 +83,26 @@
   overflow-x: auto;
 }
 
+.campus-week-days > * {
+  position: relative;
+}
+
+/* Line under the chosen day */
+.campus-week-days > ::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 6px;
+  background: var(--ink);
+  transform: scaleX(0);
+}
+
+.campus-week-days > .selected::after {
+  transform: none;
+}
+
 .campus-week-days {
   display: grid;
   grid-template-columns: repeat(7, minmax(150px, 1fr));
@@ -300,5 +320,106 @@
 
   .campus-page-head .campus-field {
     flex-basis: 100%;
+  }
+}
+
+/* Motion. Only for people who have not asked their device for less of it; without it everything appears at once. */
+:root {
+  --motion-press: 100ms;
+  --motion-quick: 150ms;
+  --motion-enter: 200ms;
+  --motion-map: 300ms;
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* From one page to the next (see app-routing.module.ts) */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: var(--motion-quick);
+  }
+
+  .campus-enter,
+  .campus-confirm,
+  .campus .campus-notice {
+    animation: campus-enter var(--motion-enter) var(--ease-out) backwards;
+  }
+
+  /* The days keep their place and colour, only what is on them moves: from the side the new week comes from */
+  .campus-week-days.later > * > *,
+  .campus-week-days.earlier > * > * {
+    --from: 8px;
+    animation: campus-week var(--motion-enter) var(--ease-out) backwards;
+  }
+
+  .campus-week-days.earlier > * > * {
+    --from: -8px;
+  }
+
+  .campus-week-days > ::after {
+    transform-origin: left;
+    transition: transform var(--motion-enter) var(--ease-out);
+  }
+
+  .campus button,
+  .campus .campus-button {
+    transition: scale var(--motion-press) var(--ease-out);
+  }
+
+  /* Not a whole day of the strip */
+  .campus button:not(.day):active,
+  .campus .campus-button:active {
+    scale: .97;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* Also the ones of single components: Angular renames keyframes in the file of a component,
+   but not where an `animation` with var() uses them. */
+@keyframes campus-enter {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+@keyframes campus-week {
+  from {
+    opacity: 0;
+    translate: var(--from);
+  }
+}
+
+@keyframes campus-drop {
+  from {
+    opacity: 0;
+    translate: 0 -28px;
+  }
+}
+
+@keyframes campus-land {
+  from {
+    translate: 0 -40px;
+  }
+}
+
+@keyframes campus-spread {
+  from {
+    opacity: 0;
+    scale: .5;
+  }
+}
+
+@keyframes campus-join {
+  from {
+    opacity: 0;
+    scale: .6;
   }
 }

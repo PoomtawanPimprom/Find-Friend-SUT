@@ -6,11 +6,15 @@ import { AppRoutingModule } from './app-routing.module';
 
 describe('AppComponent', () => {
   beforeEach(async () => {
+    // Fading from one page to the next disconnects headless Chrome from Karma. The router does without it when it is missing.
+    Object.defineProperty(document, 'startViewTransition', { value: undefined, configurable: true });
     await TestBed.configureTestingModule({
       imports: [AppRoutingModule, RouterModule],
       declarations: [AppComponent],
     }).compileComponents();
   });
+
+  afterEach(() => Reflect.deleteProperty(document, 'startViewTransition'));
 
   it('should create the app', () => {
     expect(TestBed.createComponent(AppComponent).componentInstance).toBeTruthy();

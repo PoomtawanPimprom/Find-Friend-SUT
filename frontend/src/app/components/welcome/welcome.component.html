@@ -7,6 +7,7 @@
     <ng-content />
   </main>
   <div class="campus-map-side" aria-hidden="true">
-    <app-campus-map [pins]="pins" [highlights]="highlights" [interactive]="false" />
+    <!-- Still, because the page from the server is replaced once the app has started, and everything would move twice -->
+    <app-campus-map class="still" [pins]="pins" [highlights]="highlights" [interactive]="false" />
   </div>
 </div>

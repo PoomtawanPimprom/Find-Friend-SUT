@@ -74,6 +74,15 @@ export function toBuddhistYear(date: Date): number {
   return date.getFullYear() + BUDDHIST_YEAR_OFFSET;
 }
 
+export type WeekMove = 'later' | 'earlier' | '';
+
+/** Which way the calendar goes from the days on screen to the week of `monday`. Empty when it stays. */
+export function weekMove(shown: WeekDay[], monday: Date): WeekMove {
+  const from = shown[0]?.key;
+  const to = toDateKey(monday);
+  return !from || from === to ? '' : from < to ? 'later' : 'earlier';
+}
+
 /** Example: "11 ม.ค. – 17 ม.ค. 2570" */
 export function weekLabel(monday: Date): string {
   const sunday = addDays(monday, 6);

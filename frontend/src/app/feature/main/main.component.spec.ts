@@ -67,6 +67,28 @@ describe('MainComponent', () => {
     expect(texts('h3')).toEqual(['event sun']);
   });
 
+  it('moves the strip the way the calendar goes, and only then', () => {
+    load();
+    const strip = page().querySelector('.campus-week-days')!;
+    click('.day-name', 6);
+    expect(strip.className).toBe('campus-week-days');
+    click('.campus-week-nav button', 2);
+    expect(strip.className).toBe('campus-week-days later');
+    click('.campus-week-nav button', 0);
+    expect(strip.className).toBe('campus-week-days earlier');
+  });
+
+  it('keeps the pins and colours that stay on the map, so that only new ones move', () => {
+    load();
+    const [reservoir] = Array.from(page().querySelectorAll('.pin'));
+    const colour = page().querySelector('ellipse');
+    click('.pin');
+    expect(page().querySelector('.pin')).toBe(reservoir);
+    // Friday was shown before, Monday comes with the other events of the place
+    expect(Array.from(page().querySelectorAll('ellipse')).length).toBe(2);
+    expect(Array.from(page().querySelectorAll('ellipse'))).toContain(colour!);
+  });
+
   it('lists every event of a place when its pin is chosen', () => {
     load();
     click('.pin');
