@@ -41,9 +41,11 @@ export class ApiService {
 
   /** Asks to sign in again when the backend no longer accepts the token. */
   private watch<T>(request: Observable<T>): Observable<T> {
+    const { token } = this.session;
     return request.pipe(catchError(error => {
-      // Several requests can fail at once, but only the first one still finds a token
-      if (error.status === 401 && this.session.token) {
+      // Several requests can fail at once, but only the first one still finds the token.
+      // A slow one can fail after the user signed in again, and must not end the new session.
+      if (error.status === 401 && token && token === this.session.token) {
         this.session.clear();
         this.router.navigate(['/login'], { queryParams: { next: this.router.url, expired: 1 } });
       }

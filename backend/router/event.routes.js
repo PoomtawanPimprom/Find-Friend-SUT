@@ -3,7 +3,6 @@ const Event = require("../models/event");
 const User = require("../models/user");
 const Comment = require("../models/comment");
 const Participant = require("../models/participant");
-const mongoose = require("mongoose");
 const authorization = require("../middleware/authentication");
 const { isCurrentUser, sendForbidden } = require("../middleware/ownership");
 const { routeHandler, errorObject } = require("../utils/routeHandler");
@@ -70,15 +69,11 @@ router.put("/:objectId", authorization, routeHandler(async (req, res) => {
 }, errorObject(400)));
 
 const deleteParticipantsAndComments = async (eventObjectId) => {
-  const eventObjId = String(eventObjectId);
-  const comments = await Comment.find({ eventObjId }).select("replies");
-  const replies = comments.flatMap(comment => comment.replies);
+  const comments = await Comment.find({ eventObjId: String(eventObjectId) }).select("replies");
   await Promise.all([
     Participant.deleteMany({ eventId: eventObjectId }),
-    Comment.deleteMany({ _id: mongoose.trusted({ $in: replies }) }),
+    Comment.deleteWithReplies(comments),
   ]);
-  // Last, because they are needed to find the replies
-  await Comment.deleteMany({ eventObjId });
 };
 
 // DELETE event by ObjectId (creator only), with its participants and comments

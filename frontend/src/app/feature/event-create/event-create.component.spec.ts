@@ -73,15 +73,15 @@ describe('EventCreateComponent', () => {
     expect(component.eventForm.value).toEqual(jasmine.objectContaining({ name: '', place: '', date: '2027-01-16' }));
   });
 
-  it('says that a file is not a picture, and takes it out of the form', async () => {
+  for (const name of ['broken.jpg', 'notes.pdf']) it(`takes ${name} out of the form and says what can be chosen`, async () => {
     const input = page().querySelector<HTMLInputElement>('#image')!;
     const files = new DataTransfer();
-    files.items.add(new File(['not a picture'], 'broken.jpg', { type: 'image/jpeg' }));
+    files.items.add(new File(['not a picture'], name));
     input.files = files.files;
     input.dispatchEvent(new Event('change'));
     for (let i = 0; i < 100 && !component.imageFailed; i++) await new Promise(resolve => requestAnimationFrame(resolve));
     fixture.detectChanges();
-    expect(errors()).toEqual(['เปิดไฟล์นี้ไม่ได้ จึงยังไม่ได้ใส่รูปนี้ ลองเลือกรูปอื่น']);
+    expect(errors()).toEqual(['เปิดไฟล์นี้ไม่ได้ จึงยังไม่ได้ใส่รูปนี้ ลองเลือกไฟล์ jpg, jpeg, png หรือ gif']);
     expect(input.files!.length).toBe(0);
   });
 

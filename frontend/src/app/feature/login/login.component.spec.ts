@@ -71,6 +71,18 @@ describe('LoginComponent', () => {
     expect(navigate.calls.allArgs()).toEqual([['/no-such-page'], ['/main']]);
   });
 
+  for (const next of ['/login', '/login?next=%2Fmain', '/register']) {
+    it(`opens the map instead of ${next}`, () => {
+      spyOnProperty(TestBed.inject(ActivatedRoute).snapshot, 'queryParamMap').and.returnValue(convertToParamMap({ next }));
+      fixture = TestBed.createComponent(LoginComponent);
+      fixture.detectChanges();
+      fixture.componentInstance.form.controls.password.setValue('test-only');
+      submit();
+      http.expectOne({ method: 'POST' }).flush({ state: true, token: 't', result: { _id: 'me', userId: 1 } });
+      expect(navigate).toHaveBeenCalledOnceWith('/main');
+    });
+  }
+
   it('tells a wrong password from an unknown user', () => {
     fixture.componentInstance.form.controls.password.setValue('test-only');
     submit();
