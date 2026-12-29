@@ -1,0 +1,11 @@
+:host {
+  display: block;
+  overflow: hidden;
+  background: var(--land);
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

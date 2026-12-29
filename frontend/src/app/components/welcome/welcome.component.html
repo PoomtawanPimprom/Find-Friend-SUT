@@ -1,0 +1,12 @@
+<div class="campus welcome">
+  <main>
+    <a class="campus-brand" routerLink="/">
+      <app-campus-logo />
+      หาเพื่อน มทส.
+    </a>
+    <ng-content />
+  </main>
+  <div class="campus-map-side" aria-hidden="true">
+    <app-campus-map [pins]="pins" [highlights]="highlights" [interactive]="false" />
+  </div>
+</div>

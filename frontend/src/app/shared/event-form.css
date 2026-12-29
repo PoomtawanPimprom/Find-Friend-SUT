@@ -45,54 +45,16 @@ form,
   gap: 14px;
 }
 
-.field {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-label,
-.label {
-  margin: 0;
-  font-weight: 600;
-}
-
-input,
-textarea {
-  width: 100%;
-  min-height: 48px;
-  padding: 9px 12px;
-  border: 1.5px solid var(--ink);
-  border-radius: 10px;
-  background: #fff;
-  color: inherit;
-  font-size: 16px;
-}
-
-textarea {
-  resize: vertical;
-}
-
-[aria-invalid="true"] {
-  border-color: var(--error);
-}
-
-input[type="file"] {
-  border-style: dashed;
-}
-
 .when {
   display: flex;
   gap: 10px;
 }
 
-.when .field:first-child {
+.when .campus-field:first-child {
   flex-grow: 1.3;
 }
 
-.when input {
+.when .campus-field input {
   padding: 9px 8px;
 }
 
@@ -119,18 +81,8 @@ input[type="file"] {
   color: #fff;
 }
 
-.hint {
-  font-size: 14px;
-}
-
 .left {
   text-align: right;
-}
-
-.error {
-  color: var(--error);
-  font-size: 15px;
-  font-weight: 600;
 }
 
 .preview {

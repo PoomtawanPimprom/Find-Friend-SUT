@@ -65,6 +65,12 @@ router.get("/pending/:userId1", requireSelf("userId1"), routeHandler(async (req,
     return sendFriendsOr404(res, friends, "No pending friends found");
 }, errorDetail(500, 'Error fetching pending friends')));
 
+// GET คำขอที่ userId2 ส่งไปและยังไม่ได้รับคำตอบ
+router.get("/sent/:userId2", requireSelf("userId2"), routeHandler(async (req, res) => {
+    const friends = await findFriendsWithUsers({ userId2: req.params.userId2, status: 'pending' });
+    return res.json(friends);
+}, errorDetail(500, 'Error fetching sent friend requests')));
+
 // GET GetAllFriendsByUserId (ไม่สนสถานะ)
 router.get("/all/:userId1", requireSelf("userId1"), routeHandler(async (req, res) => {
     const friends = await Friend.find({ userId1: req.params.userId1 })
@@ -91,12 +97,15 @@ router.put("/updateFriendAccepted", routeHandler(async (req, res) => {
 }, errorDetail(500, 'Error updating friend status')));
 
 // DELETE Friend by userId1 and userId2 (รองรับการสลับ userId1 และ userId2)
+// ?status=pending ลบเฉพาะเมื่อยังเป็นคำขอ เพื่อไม่ให้การยกเลิกคำขอไปลบเพื่อนที่เพิ่งกดรับ
 router.delete("/deleteFriend/:userId1/:userId2", routeHandler(async (req, res) => {
     const { userId1, userId2 } = req.params;
+    const { status } = req.query;
     if (!isCurrentUser(req, userId1) && !isCurrentUser(req, userId2)) {
         return sendForbidden(res);
     }
-    const deletedFriend = await Friend.findOneAndDelete(Friend.betweenUsers(userId1, userId2)).exec();
+    const filter = Friend.betweenUsers(userId1, userId2);
+    const deletedFriend = await Friend.findOneAndDelete(status ? { ...filter, status } : filter).exec();
     if (!deletedFriend) {
         return res.status(404).json({ message: "Friend not found" });
     }

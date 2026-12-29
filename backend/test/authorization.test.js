@@ -51,6 +51,7 @@ const PROTECTED_ROUTES = [
     ['GET', `/friend/pending/${ME}`], ['GET', `/friend/all/${ME}`],
     ['PUT', '/friend/updateFriendAccepted'], ['DELETE', `/friend/deleteFriend/${ME}/${OTHER}`],
     ['PUT', `/event/${ITEM}`], ['DELETE', `/event/${ITEM}`], ['GET', `/participant/event/${ITEM}`],
+    ['GET', '/participant/joined'], ['GET', `/friend/sent/${ME}`],
     ['PUT', `/comment/edit/${ITEM}`], ['DELETE', `/comment/${ITEM}`],
 ];
 for (const [method, path] of PROTECTED_ROUTES) {
@@ -63,7 +64,7 @@ const FORBIDDEN_FOR_OTHERS = [
     ['PUT', `/user/${OTHER}`, { user: { name: 'x' } }],
     ['POST', '/user/addFriend', { userId1: ME, userId2: OTHER }],
     ['GET', `/friend/imfor/${OTHER}`], ['GET', `/friend/accepted/${OTHER}`],
-    ['GET', `/friend/pending/${OTHER}`], ['GET', `/friend/all/${OTHER}`],
+    ['GET', `/friend/pending/${OTHER}`], ['GET', `/friend/all/${OTHER}`], ['GET', `/friend/sent/${OTHER}`],
     ['PUT', '/friend/updateFriendAccepted', { userId1: OTHER, userId2: ME }],
     ['DELETE', `/friend/deleteFriend/${OTHER}/${ITEM}`],
     ['POST', '/participant', { member: OTHER, eventId: ITEM }],
@@ -133,9 +134,9 @@ test('users can still manage their own profile, friends and participation', asyn
     stub(Friend, 'findOneAndUpdate', {});
     stub(Friend, 'findOneAndDelete', {});
     stub(Participant, 'findOne', null);
-    stub(Participant, 'findOneAndDelete', {});
+    stub(Participant, 'findOneAndUpdate', {});
+    stub(Participant, 'deleteMany', { deletedCount: 1 });
     mock.method(Friend.prototype, 'save', async () => {});
-    mock.method(Participant.prototype, 'save', async () => {});
 
     const requests = [
         [201, 'PUT', `/user/${ME}`, { user: { name: 'x' } }],
@@ -213,8 +214,44 @@ test('users cannot befriend themselves, however the id is written', async () => 
     assert.equal(save.mock.callCount(), 0);
 });
 
+test('sent friend requests are the unanswered ones of the user, and may be none', async () => {
+    const find = stub(Friend, 'find', []);
+    const { status, body } = await call('GET', `/friend/sent/${ME}`);
+    assert.deepEqual([status, body], [200, []]);
+    assert.deepEqual(find.mock.calls[0].arguments[0], { userId2: ME, status: 'pending' });
+});
+
+test('taking back a friend request leaves a friendship alone', async () => {
+    const remove = stub(Friend, 'findOneAndDelete', null);
+    assert.equal((await call('DELETE', `/friend/deleteFriend/${ME}/${OTHER}?status=pending`)).status, 404);
+    assert.deepEqual(remove.mock.calls[0].arguments[0], { ...Friend.betweenUsers(ME, OTHER), status: 'pending' });
+});
+
+test('joining twice keeps one participant, and leaving removes every duplicate', async () => {
+    stub(Participant, 'findOne', { participantId: 4 });
+    const join = stub(Participant, 'findOneAndUpdate', {});
+    await call('POST', '/participant', { body: { member: ME, eventId: ITEM, status: 'เข้าร่วม' } });
+    assert.deepEqual(join.mock.calls[0].arguments, [
+        { member: ME, eventId: ITEM },
+        { $set: { status: 'เข้าร่วม' }, $setOnInsert: { participantId: 5 } },
+        { new: true, upsert: true },
+    ]);
+
+    const leave = stub(Participant, 'deleteMany', { deletedCount: 0 });
+    assert.equal((await call('DELETE', `/participant?member=${ME}&eventId=${ITEM}`)).status, 404);
+    assert.deepEqual(leave.mock.calls[0].arguments[0], { member: ME, eventId: ITEM });
+});
+
+test('who joined which event holds nothing but the two ids', async () => {
+    const find = mock.method(Participant.collection, 'find', () => ({ toArray: async () => [] }));
+    assert.equal((await call('GET', '/participant/joined')).status, 200);
+    assert.deepEqual(find.mock.calls[0].arguments[1].projection, { member: 1, eventId: 1, _id: 0 });
+});
+
 test('the participants of an event show only their name and image', async () => {
-    const find = stub(Participant, 'find', [{ member: { _id: ME, name: 'x', image: 'y' } }, { member: null }]);
+    const member = { _id: ME, name: 'x', image: 'y' };
+    // Older data can hold the same person twice
+    const find = stub(Participant, 'find', [{ member }, { member: null }, { member }]);
     const { status, body } = await call('GET', `/participant/event/${ITEM}`);
     assert.deepEqual([status, body], [200, [{ _id: ME, name: 'x', image: 'y' }]]);
     assert.equal(find.mock.calls[0].arguments[0].eventId, ITEM);

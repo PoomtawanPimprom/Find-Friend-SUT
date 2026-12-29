@@ -68,6 +68,15 @@ describe('EventEditComponent', () => {
     expect(savedLocation()).toBe('หน้าหอพัก');
   });
 
+  it('leaves the fields empty that the event does not have', () => {
+    http.expectOne(URL).flush({ _id: 'abc', eventId: '7', name: 'x', creator: 'me' });
+    fixture.detectChanges();
+    expect(component.state).toBe('ready');
+    expect(component.eventForm.value).toEqual(jasmine.objectContaining({
+      name: 'x', description: '', date: '', time: '', place: 'other', otherPlace: ''
+    }));
+  });
+
   it('does not show a form for an event that is gone', () => {
     http.expectOne(URL).flush(null);
     fixture.detectChanges();

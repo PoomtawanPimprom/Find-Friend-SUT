@@ -2,13 +2,14 @@ import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 
 const routes: Routes = [
+  { path: '', pathMatch: 'full', loadChildren: () => import('./feature/home/home.module').then(m => m.HomeModule) },
   { path: 'login', loadChildren: () => import('./feature/login/login.module').then(m => m.LoginModule) },
   { path: 'register', loadChildren: () => import('./feature/register/register.module').then(m => m.RegisterModule) },
   { path: 'main', loadChildren: () => import('./feature/main/main.module').then(m => m.MainModule) },
   { path: 'profile', loadChildren: () => import('./feature/profile/profile.module').then(m => m.ProfileModule) },
   { path: 'friend', loadChildren: () => import('./feature/friend/friend.module').then(m => m.FriendModule) },
   { path: 'friendInfo', loadChildren: () => import('./feature/friend-info/friend-info.module').then(m => m.FriendInfoModule) },
-  { path: 'friendRequest', loadChildren: () => import('./feature/friend-request/friend-request.module').then(m => m.FriendRequestModule) },
+  { path: 'friendRequest', redirectTo: 'friend' }, // Friends and requests are one page now
   { path: 'event', loadChildren: () => import('./feature/event/event.module').then(m => m.EventModule) },
   { path: 'event/myevent/create', loadChildren: () => import('./feature/event-create/event-create.module').then(m => m.EventCreateModule) },
   { path: 'event/myevent/edit/:id', loadChildren: () => import('./feature/event-edit/event-edit.module').then(m => m.EventEditModule) },

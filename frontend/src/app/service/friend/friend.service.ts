@@ -21,6 +21,11 @@ export class FriendService {
     return this.api.get<Friend[]>(`/friend/pending/${userId1}`);
   }
 
+  // ดึงคำขอที่ผู้ใช้ส่งไปและยังไม่ได้รับคำตอบ
+  getSentRequests(userId: string): Observable<Friend[]> {
+    return this.api.get<Friend[]>(`/friend/sent/${userId}`);
+  }
+
   getInfoUserId(userId: string): Observable<any> {
     return this.api.get<any>(`/user/friend/${userId}`);
   }
@@ -42,8 +47,9 @@ export class FriendService {
     return this.api.post('/user/addFriend', { userId1, userId2 });
   }
 
-  deleteFriend(userId1: string, userId2: string): Observable<any> {
-    return this.api.delete(`/friend/deleteFriend/${userId1}/${userId2}`);
+  /** With a status, answers 404 instead of deleting when the status has changed since. */
+  deleteFriend(userId1: string, userId2: string, status?: 'pending' | 'accepted'): Observable<any> {
+    return this.api.delete(`/friend/deleteFriend/${userId1}/${userId2}${status ? `?status=${status}` : ''}`);
   }
 
 }

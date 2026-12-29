@@ -1,6 +1,7 @@
-import { Component, OnInit } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { Component, inject, OnInit } from '@angular/core';
+import { FormBuilder, FormControl, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
+import { Observable } from 'rxjs';
 import { CustomValidators } from '../../../customs/customValidators';
 import { FORBIDDEN_WORDS } from '../../../customs/forbiddenWords';
 import { commentInterface } from '../../../interfaces/comment.model';
@@ -9,6 +10,7 @@ import { SessionService } from '../../../service/session/session.service';
 
 const MAX_COMMENT_LENGTH = 100;
 
+/** Comments on the event in the address, with their replies. */
 @Component({
     selector: 'component-input-comment',
     templateUrl: './input-comment.component.html',
@@ -16,97 +18,109 @@ const MAX_COMMENT_LENGTH = 100;
     standalone: false
 })
 export class InputCommentComponent implements OnInit {
-  readonly newCommentForm: FormGroup = this.fb.group({ inputComment: this.commentControl() });
-  readonly editCommentForm: FormGroup = this.fb.group({ Commentupdate: this.commentControl() });
-  readonly replyForm: FormGroup = this.fb.group({ replyComment: this.commentControl() });
+  private fb = inject(FormBuilder);
+  private commentService = inject(CommentService);
+  private currentUserId = inject(SessionService).userObjectId;
+  private eventObjectId = inject(ActivatedRoute).snapshot.paramMap.get('id') || '';
+
+  readonly newComment = this.commentControl();
+  /** Text of the reply or the edit that is open. */
+  readonly openText = this.commentControl();
+  /** The one comment that is being answered, edited or deleted. */
+  open?: { action: 'reply' | 'edit' | 'delete'; id: string };
 
   comments: commentInterface[] = [];
-  isPreviewVisible: boolean = false;
-
-  private commentIdToEdit!: string;
-  private commentIdToDelete!: string;
-  private eventObjectId!: string;
-  private currentUserId: string | null = this.session.userObjectId;
-
-  constructor(
-    private fb: FormBuilder,
-    private route: ActivatedRoute,
-    private commentService: CommentService,
-    private session: SessionService,
-  ) { }
+  saving = false;
+  /** Where saving went wrong. */
+  failed?: 'new' | 'open';
 
   ngOnInit(): void {
-    this.route.paramMap.subscribe((params) => {
-      this.eventObjectId = params.get('id')!;
-    });
     this.fetchComments();
   }
 
-  isCurrentUser(userObjectId: string): boolean {
-    return this.currentUserId === userObjectId;
+  isMine({ userId }: commentInterface): boolean {
+    return !!userId && userId._id === this.currentUserId;
   }
 
-  togglePreview(): void {
-    this.isPreviewVisible = !this.isPreviewVisible;
+  isOpen(action: 'reply' | 'edit' | 'delete', { _id }: commentInterface): boolean {
+    return this.open?.action === action && this.open.id === _id;
+  }
+
+  start(action: 'reply' | 'edit' | 'delete', { _id, comment }: commentInterface): void {
+    this.open = { action, id: _id };
+    this.failed = undefined;
+    this.openText.reset(action === 'edit' ? comment : '');
+  }
+
+  cancel(): void {
+    this.open = undefined;
+  }
+
+  /** Message under a text field, once there is something wrong with what was typed. */
+  errorOf(control: FormControl<string>): string {
+    if (control.hasError('forbiddenWords')) return 'ความคิดเห็นมีคำหยาบ ลองเปลี่ยนคำ';
+    if (control.hasError('maxLength')) return `ยาวได้ไม่เกิน ${MAX_COMMENT_LENGTH} ตัวอักษร`;
+    return control.touched && control.hasError('required') ? 'พิมพ์ความคิดเห็นก่อน' : '';
   }
 
   createComment(): void {
-    const comment = this.newCommentForm.value.inputComment;
-    if (comment === '') return;
-
-    this.commentService.createComment({
-      comment,
+    this.newComment.markAsTouched();
+    if (this.newComment.invalid) return;
+    this.save('new', this.commentService.createComment({
+      comment: this.newComment.value,
       event_objectId: this.eventObjectId,
       object_userId: this.currentUserId
-    }).subscribe(() => this.fetchComments());
-    this.newCommentForm.reset();
+    }));
   }
 
-  createReply(parentCommentId: string): void {
-    const comment = this.replyForm.value.replyComment;
-    if (comment === '') return;
+  /** Sends the open reply, edit or deletion. */
+  saveOpen(): void {
+    if (!this.open) return;
+    const { action, id } = this.open;
+    if (action === 'delete') {
+      this.save('open', this.commentService.deleteCommentByObID(id));
+      return;
+    }
 
-    this.commentService.createReplyComment({
-      objParentComment: parentCommentId,
-      comment,
-      object_userId: this.currentUserId
-    }).subscribe(() => this.fetchComments());
-    this.replyForm.reset();
+    this.openText.markAsTouched();
+    if (this.openText.invalid) return;
+    const comment = this.openText.value;
+    this.save('open', action === 'edit'
+      ? this.commentService.updateComment(id, comment)
+      : this.commentService.createReplyComment({ objParentComment: id, comment, object_userId: this.currentUserId }));
   }
 
-  selectCommentToEdit(commentId: string): void {
-    this.commentIdToEdit = commentId;
-  }
-
-  fillEditForm(comment: string): void {
-    this.editCommentForm.setValue({ Commentupdate: comment });
-  }
-
-  updateComment(): void {
-    this.commentService.updateComment(this.commentIdToEdit, this.editCommentForm.value.Commentupdate)
-      .subscribe(() => this.fetchComments());
-    this.editCommentForm.reset();
-  }
-
-  selectCommentToDelete(commentId: string): void {
-    this.commentIdToDelete = commentId;
-  }
-
-  deleteComment(): void {
-    this.commentService.deleteCommentByObID(this.commentIdToDelete)
-      .subscribe(() => this.fetchComments());
+  private save(part: 'new' | 'open', request: Observable<unknown>): void {
+    if (this.saving) return;
+    this.saving = true;
+    this.failed = undefined;
+    request.subscribe({
+      next: () => {
+        this.saving = false;
+        if (part === 'new') this.newComment.reset();
+        else this.open = undefined;
+        this.fetchComments();
+      },
+      error: (error) => {
+        console.error('Error saving comment:', error);
+        this.saving = false;
+        this.failed = part;
+      }
+    });
   }
 
   private fetchComments(): void {
-    this.commentService.getCommentByEventObjectId(this.eventObjectId)
-      .subscribe(comments => this.comments = comments);
+    this.commentService.getCommentByEventObjectId(this.eventObjectId).subscribe({
+      next: (comments) => this.comments = comments,
+      error: (error) => console.error('Error fetching comments:', error)
+    });
   }
 
-  private commentControl() {
-    return ['', [
+  private commentControl(): FormControl<string> {
+    return this.fb.nonNullable.control('', [
       Validators.required,
       CustomValidators.forbiddenWords(FORBIDDEN_WORDS),
       CustomValidators.maxLength(MAX_COMMENT_LENGTH)
-    ]];
+    ]);
   }
 }

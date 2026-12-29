@@ -1,36 +1,45 @@
-import { Component } from '@angular/core';
-import { Router } from '@angular/router';
+import { Component, inject } from '@angular/core';
+import { FormBuilder, Validators } from '@angular/forms';
 import { AuthenticationService } from '../../service/authentication/authentication.service';
-import { AlertState } from '../../shared/alert-state';
 
 @Component({
     selector: 'app-register',
     templateUrl: './register.component.html',
-    styleUrl: './register.component.css',
+    // Same form as the login page
+    styleUrl: '../login/login.component.css',
     standalone: false
 })
 export class RegisterComponent {
-  username: string = '';
-  email: string = '';
-  password: string = '';
-  readonly alert = new AlertState();
+  private authService = inject(AuthenticationService);
 
-  constructor(
-    private authService: AuthenticationService,
-    private router: Router,
-  ) { }
+  readonly form = inject(FormBuilder).nonNullable.group({
+    username: ['', Validators.required],
+    email: ['', [Validators.required, Validators.email]],
+    password: ['', Validators.required]
+  });
+  submitted = false;
+  saving = false;
+  done = false;
+  /** Why signing up did not work. */
+  error = '';
 
   onSubmit(): void {
-    this.authService.signUp(this.username, this.email, this.password).subscribe({
+    this.submitted = true;
+    this.error = '';
+    if (this.form.invalid || this.saving) return;
+
+    const { username, email, password } = this.form.getRawValue();
+    this.saving = true;
+    this.authService.signUp(username, email, password).subscribe({
       next: (response) => {
-        if (response.state) {
-          this.alert.flash('สมัครสมาชิกสำเร็จ', () => this.router.navigate(['/login']));
-        } else {
-          this.alert.flash(response.message);
-        }
+        this.saving = false;
+        this.done = !!response.state;
+        if (!response.state) this.error = response.message;
       },
-      error: (errorResponse) => this.alert.flash(
-        errorResponse.error.message || 'เกิดข้อผิดพลาดในการสมัครสมาชิก')
+      error: (response) => {
+        this.saving = false;
+        this.error = response.error?.message || 'สมัครสมาชิกไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง';
+      }
     });
   }
 }

@@ -42,6 +42,7 @@ export function parseDateKey(key: string | null | undefined): Date | null {
   return toDateKey(date) === key ? date : null;
 }
 
+/** Midnight, the given number of days later. */
 export function addDays(date: Date, days: number): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
 }
@@ -51,19 +52,32 @@ export function startOfWeek(date: Date): Date {
   return addDays(date, -((date.getDay() + 6) % 7));
 }
 
-export function buildWeek(monday: Date, now = new Date()): WeekDay[] {
+export function describeDay(date: Date, now = new Date()): WeekDay {
+  const key = toDateKey(date);
   const today = toDateKey(now);
-  return DAYS.map((day, index) => {
-    const date = addDays(monday, index);
-    const key = toDateKey(date);
-    return { ...day, key, date, dateLabel: toDateLabel(date), isToday: key === today, isPast: key < today };
-  });
+  return {
+    ...DAYS[(date.getDay() + 6) % 7],
+    key,
+    date: addDays(date, 0),
+    dateLabel: toDateLabel(date),
+    isToday: key === today,
+    isPast: key < today
+  };
+}
+
+/** Seven days, starting with the given one. */
+export function buildWeek(firstDay: Date, now = new Date()): WeekDay[] {
+  return DAYS.map((_, index) => describeDay(addDays(firstDay, index), now));
+}
+
+export function toBuddhistYear(date: Date): number {
+  return date.getFullYear() + BUDDHIST_YEAR_OFFSET;
 }
 
 /** Example: "11 ม.ค. – 17 ม.ค. 2570" */
 export function weekLabel(monday: Date): string {
   const sunday = addDays(monday, 6);
-  return `${toDateLabel(monday)} – ${toDateLabel(sunday)} ${sunday.getFullYear() + BUDDHIST_YEAR_OFFSET}`;
+  return `${toDateLabel(monday)} – ${toDateLabel(sunday)} ${toBuddhistYear(sunday)}`;
 }
 
 function toDateLabel(date: Date): string {

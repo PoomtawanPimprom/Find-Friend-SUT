@@ -1,0 +1,20 @@
+<article>
+  <div class="when" [style.background]="item.day.color">
+    <span class="date">{{ item.day.name }} {{ item.day.dateLabel }} {{ year }}</span>
+    <span class="time">{{ item.time }}</span>
+  </div>
+  <div class="what">
+    <div>
+      <h2><a [routerLink]="['/event/info', item.event._id]">{{ item.event.name }}</a></h2>
+      <p class="place">{{ item.event.location }}</p>
+    </div>
+    <p>{{ item.event.description }}</p>
+    <app-member-faces [members]="members" />
+    <ng-content />
+  </div>
+  @if (highlights.length) {
+    <app-campus-picture [highlights]="highlights" [aspect]="1.45" />
+  } @else {
+    <p class="off-map">ที่นี่ไม่มีหมุดบนแผนที่</p>
+  }
+</article>

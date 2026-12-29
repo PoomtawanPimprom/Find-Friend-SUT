@@ -1,7 +1,8 @@
 import { Directive, ElementRef, inject, OnInit } from '@angular/core';
 import { AbstractControl, FormBuilder, ValidationErrors, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
-import { MapHighlight, MapPin } from '../components/campus-map/campus-map.component';
+import { MapPin } from '../components/campus-map/campus-map.component';
+import { MapHighlight } from '../components/campus-picture/campus-picture.component';
 import { CustomValidators } from '../customs/customValidators';
 import { FORBIDDEN_WORDS } from '../customs/forbiddenWords';
 import { handleFileChange } from '../customs/imageUtils';
@@ -157,16 +158,18 @@ export abstract class EventFormBase implements OnInit {
 
   protected fillForm({ name, location, date_time, description, image }: Event): void {
     const date = new Date(date_time);
+    const hasDate = !!date_time && !isNaN(date.getTime());
     const place = findCampusPlace(location);
     this.savedLocation = location;
     this.imageBase64 = image;
+    // Events that were not made with this form can miss any field
     this.eventForm.patchValue({
-      name,
-      description,
-      date: toDateKey(date),
-      time: toTimeLabel(date),
+      name: name ?? '',
+      description: description ?? '',
+      date: hasDate ? toDateKey(date) : '',
+      time: hasDate ? toTimeLabel(date) : '',
       place: place?.id ?? OTHER_PLACE,
-      otherPlace: place ? '' : location
+      otherPlace: place ? '' : location ?? ''
     });
   }
 
@@ -192,7 +195,7 @@ export abstract class EventFormBase implements OnInit {
     // "Not in the past" depends on the clock, so it is checked again
     this.eventForm.updateValueAndValidity();
     if (this.eventForm.invalid) {
-      this.scrollTo('.error:not(:empty)');
+      this.scrollTo('.campus-error:not(:empty)');
       return;
     }
     if (this.saving) return;

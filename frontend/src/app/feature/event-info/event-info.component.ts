@@ -1,12 +1,15 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { Event } from '../../interfaces/event.model';
-import { JOINED_STATUS, Participant } from '../../interfaces/participant.model';
+import { MapPin } from '../../components/campus-map/campus-map.component';
+import { MapHighlight } from '../../components/campus-picture/campus-picture.component';
+import { EventMember, JOINED_STATUS } from '../../interfaces/participant.model';
 import { EventService } from '../../service/event/event.service';
 import { ParticipantService } from '../../service/participant/participant.service';
 import { SessionService } from '../../service/session/session.service';
-import { AlertState } from '../../shared/alert-state';
+import { PlannedEvent, planEvents } from '../../shared/plan';
+import { toBuddhistYear } from '../../shared/week';
 
+/** One event with its place on the map, the people who go and the comments. */
 @Component({
     selector: 'app-event-info',
     templateUrl: './event-info.component.html',
@@ -14,114 +17,95 @@ import { AlertState } from '../../shared/alert-state';
     standalone: false
 })
 export class EventInfoComponent implements OnInit {
+  private eventService = inject(EventService);
+  private participantService = inject(ParticipantService);
+  private userId = inject(SessionService).userObjectId || '';
+  private eventId = inject(ActivatedRoute).snapshot.paramMap.get('id') || '';
 
-  selectedEvent?: Event;
-  isJoined: boolean = false;
-  member: string = '';
-  creatorName: string = '';
-  participantCount: number = 0;
-  readonly alert = new AlertState();
-  showConfirm: boolean = false;
-  confirmMessage: string = '';
-
-  constructor(
-    private route: ActivatedRoute,
-    private eventService: EventService,
-    private participantService: ParticipantService,
-    private session: SessionService,
-  ) { }
-
-  private get eventObjId(): string {
-    return this.route.snapshot.paramMap.get('id') || '';
-  }
+  state: 'loading' | 'ready' | 'failed' = 'loading';
+  item?: PlannedEvent;
+  year = 0;
+  creatorName = '';
+  /** Undefined while they are being loaded. */
+  members?: EventMember[];
+  pins: MapPin[] = [];
+  highlights: MapHighlight[] = [];
+  membersFailed = false;
+  /** Leaving has to be confirmed. */
+  asking = false;
+  /** True until the members show the change, so that nobody joins twice. */
+  saving = false;
+  saveFailed = false;
 
   ngOnInit(): void {
-    const eventObjId = this.eventObjId;
-    if (!eventObjId) return;
-
-    this.eventService.getEventById(eventObjId).subscribe({
+    this.eventService.getEventById(this.eventId).subscribe({
+      // The backend answers with null when the event is gone
       next: (event) => {
-        this.selectedEvent = event;
-        this.member = this.session.userObjectId || '';
-        this.loadCreatorName(event.creator);
-        this.loadParticipantCount(eventObjId);
-        this.loadJoinStatus(eventObjId);
+        this.item = event ? planEvents([event], this.userId)[0] : undefined;
+        this.state = this.item ? 'ready' : 'failed';
+        if (this.item) this.showItem(this.item);
       },
-      error: (error) => console.error('Error fetching event:', error)
+      error: (error) => {
+        console.error('Error fetching event:', error);
+        this.state = 'failed';
+      }
     });
   }
 
-  onJoinEvent(): void {
-    const eventObjId = this.eventObjId;
-    if (!eventObjId || !this.member) return;
-
-    if (this.isJoined) {
-      this.confirmMessage = 'คุณต้องการยกเลิกการเข้าร่วมกิจกรรมนี้ ?';
-      this.showConfirm = true;
-      return;
-    }
-
-    const participantData: Participant = {
-      participantId: 0, // The backend assigns the real id
-      member: this.member,
-      eventId: eventObjId,
-      status: JOINED_STATUS,
-    };
-    this.participantService.joinEvent(participantData).subscribe({
-      next: () => {
-        this.isJoined = true;
-        this.participantCount += 1;
-        this.alert.flash('เข้าร่วมกิจกรรมสำเร็จ');
-      },
-      error: (error) => console.error('Error joining the event:', error)
-    });
+  get hasJoined(): boolean {
+    return !!this.members?.some(member => member._id === this.userId);
   }
 
-  onConfirmLeave(): void {
-    const eventObjId = this.eventObjId;
-    if (eventObjId && this.member) {
-      this.participantService.leaveEvent(this.member, eventObjId).subscribe({
-        next: () => {
-          this.isJoined = false;
-          this.participantCount -= 1;
-          this.alert.flash('ยกเลิกการเข้าร่วมกิจกรรมสำเร็จ');
-        },
-        error: (error) => console.error('Error leaving the event:', error)
+  toggleJoin(): void {
+    if (this.saving) return;
+    this.saving = true;
+    this.saveFailed = false;
+    const request = this.hasJoined
+      ? this.participantService.leaveEvent(this.userId, this.eventId)
+      // The backend assigns the real participantId
+      : this.participantService.joinEvent({
+        participantId: 0, member: this.userId, eventId: this.eventId, status: JOINED_STATUS
       });
+
+    request.subscribe({
+      next: () => {
+        this.asking = false;
+        this.loadMembers();
+      },
+      error: (error) => {
+        console.error('Error updating participation:', error);
+        this.saving = false;
+        this.saveFailed = true;
+      }
+    });
+  }
+
+  private showItem({ event, day, time, place }: PlannedEvent): void {
+    this.year = toBuddhistYear(day.date);
+    if (place) {
+      this.pins = [{ place, selected: true, chips: [{ text: `${day.shortName} ${time}`, color: day.color }] }];
+      this.highlights = [{ place, color: day.color }];
     }
-    this.showConfirm = false;
-  }
-
-  onCloseConfirm(): void {
-    this.showConfirm = false;
-  }
-
-  private loadCreatorName(creatorId: string): void {
-    this.creatorName = creatorId; // Shown until the username arrives
-    this.eventService.getCreatorNameByObjectId(creatorId).subscribe({
+    this.loadMembers();
+    this.eventService.getCreatorNameByObjectId(event.creator).subscribe({
       next: ({ username }) => this.creatorName = username,
       error: (error) => console.error('Error fetching creator name:', error)
     });
   }
 
-  private loadParticipantCount(eventObjId: string): void {
-    this.participantService.getParticipantCount(eventObjId).subscribe({
-      next: ({ count }) => this.participantCount = count,
-      error: (error) => console.error('Error fetching participant count:', error)
+  loadMembers(): void {
+    this.membersFailed = false;
+    const show = (members?: EventMember[]) => {
+      this.members = members;
+      this.membersFailed = !members;
+      this.saving = false;
+    };
+    this.participantService.getEventMembers(this.eventId).subscribe({
+      next: show,
+      error: (error) => {
+        console.error('Error fetching participants:', error);
+        show();
+      }
     });
   }
-
-  private loadJoinStatus(eventObjId: string): void {
-    if (!this.member) return;
-
-    this.participantService.getParticipantStatus(this.member, eventObjId).subscribe({
-      next: (participant) => {
-        if (participant) {
-          this.isJoined = participant.status === JOINED_STATUS;
-        }
-      },
-      error: (error) => console.error('Error checking participant status:', error)
-    });
-  }
-
 }

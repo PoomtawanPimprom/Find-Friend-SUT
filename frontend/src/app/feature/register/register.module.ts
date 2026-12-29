@@ -3,7 +3,8 @@ import { CommonModule } from '@angular/common';
 
 import { RegisterRoutingModule } from './register-routing.module';
 import { RegisterComponent } from './register.component';
-import { FormsModule } from '@angular/forms';
+import { SharedModule } from '../../shared/shared.module';
+import { ReactiveFormsModule } from '@angular/forms';
 
 
 @NgModule({
@@ -13,7 +14,8 @@ import { FormsModule } from '@angular/forms';
   imports: [
     CommonModule,
     RegisterRoutingModule,
-    FormsModule
+    SharedModule,
+    ReactiveFormsModule
   ]
 })
 export class RegisterModule { }

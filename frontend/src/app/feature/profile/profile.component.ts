@@ -1,12 +1,33 @@
-import { Component, OnInit } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { Component, inject, OnInit } from '@angular/core';
+import { FormBuilder, Validators } from '@angular/forms';
+import { MapHighlight } from '../../components/campus-picture/campus-picture.component';
 import { CustomValidators } from '../../customs/customValidators';
 import { PROFILE_FORBIDDEN_WORDS } from '../../customs/forbiddenWords';
 import { handleFileChange } from '../../customs/imageUtils';
-import { userInterface } from '../../interfaces/user.model';
+import { CampusService } from '../../service/campus/campus.service';
 import { ProfileService } from '../../service/profile/profile.service';
 import { SessionService } from '../../service/session/session.service';
+import { ALL_INSTITUTES, INSTITUTE_MENU } from '../../shared/institutes';
+import { PlannedEvent } from '../../shared/plan';
+import { contactLinks, studyText } from '../../shared/profile-text';
 
+const ERROR_MESSAGES: Record<string, Record<string, string>> = {
+  name: {
+    required: 'ใส่ชื่อเล่นก่อน',
+    forbiddenWords: 'ชื่อเล่นมีคำที่ใช้ไม่ได้ ลองเปลี่ยนคำ',
+    maxLength: 'ชื่อเล่นยาวได้ไม่เกิน 10 ตัวอักษร'
+  },
+  age: {
+    min: 'ใส่อายุเป็นตัวเลข 3 ถึง 100',
+    max: 'ใส่อายุเป็นตัวเลข 3 ถึง 100',
+    pattern: 'ใส่อายุเป็นตัวเลข 3 ถึง 100'
+  },
+  major: { required: 'ใส่สาขาวิชา หรือใส่ - ถ้ายังไม่มี' },
+  interest: { forbiddenWords: 'สิ่งที่สนใจมีคำที่ใช้ไม่ได้ ลองเปลี่ยนคำ' },
+  email: { required: 'ใส่อีเมลแบบ name@example.com', email: 'ใส่อีเมลแบบ name@example.com' },
+};
+
+/** The user's own profile beside what other people see of it. */
 @Component({
     selector: 'app-profile',
     templateUrl: './profile.component.html',
@@ -14,97 +35,118 @@ import { SessionService } from '../../service/session/session.service';
     standalone: false
 })
 export class ProfileComponent implements OnInit {
-  private currentUserId: string = this.session.userObjectId || '';
-  user!: userInterface;
-  profileForm: FormGroup;
-  isDisabled: boolean = true;
-  showDropImage: boolean = false;
+  private campusService = inject(CampusService);
+  private profileService = inject(ProfileService);
+  private userId = inject(SessionService).userObjectId || '';
 
-  constructor(
-    private fb: FormBuilder,
-    private profileService: ProfileService,
-    private session: SessionService,
-  ) {
-    this.profileForm = this.fb.group({
-      username: [''],
-      name: ['', [Validators.required, CustomValidators.forbiddenWords(PROFILE_FORBIDDEN_WORDS), CustomValidators.maxLength(10)]],
-      email: ['', [Validators.required, Validators.email]],
-      institute: [''],
-      major: ['', [Validators.required]],
-      age: ['', [Validators.min(3), Validators.max(100), Validators.pattern('^\\d+$')]],
-      interest: ['', [CustomValidators.forbiddenWords(PROFILE_FORBIDDEN_WORDS)]],
-      facebook: [''],
-      instagram: [''],
-      tiktok: [''],
-      image: [''],
-    });
-    this.profileForm.disable(); // Read-only until "edit" is clicked
-  }
+  readonly institutes = INSTITUTE_MENU.map(({ name }) => name).filter(name => name !== ALL_INSTITUTES);
+  readonly form = inject(FormBuilder).nonNullable.group({
+    name: ['', [Validators.required, CustomValidators.forbiddenWords(PROFILE_FORBIDDEN_WORDS), CustomValidators.maxLength(10)]],
+    age: ['', [Validators.min(3), Validators.max(100), Validators.pattern('^\\d+$')]],
+    institute: '',
+    major: ['', Validators.required],
+    interest: ['', CustomValidators.forbiddenWords(PROFILE_FORBIDDEN_WORDS)],
+    email: ['', [Validators.required, Validators.email]],
+    facebook: '',
+    instagram: '',
+    tiktok: ''
+  });
+
+  state: 'loading' | 'ready' | 'failed' = 'loading';
+  image = '';
+  submitted = false;
+  saving = false;
+  /** Result of the last save, until something is changed. */
+  result?: 'saved' | 'failed';
+
+  plans: PlannedEvent[] = [];
+  plansFailed = false;
+  highlights: MapHighlight[] = [];
 
   ngOnInit(): void {
-    this.fetchUserData();
+    this.form.valueChanges.subscribe(() => this.result = undefined);
+    this.load();
+    this.loadPlans();
   }
 
-  get name() {
-    return this.profileForm.get('name');
+  load(): void {
+    this.state = 'loading';
+    this.profileService.getUserByObjectId(this.userId).subscribe({
+      next: (user) => {
+        // Fields that were never filled in are missing
+        this.form.setValue({
+          name: user.name ?? '',
+          age: user.age ? String(user.age) : '',
+          institute: user.institute ?? '',
+          major: user.major ?? '',
+          interest: user.interest ?? '',
+          email: user.email ?? '',
+          facebook: user.facebook ?? '',
+          instagram: user.instagram ?? '',
+          tiktok: user.tiktok ?? ''
+        });
+        this.image = user.image;
+        this.state = 'ready';
+      },
+      error: (error) => {
+        console.error('Error fetching profile:', error);
+        this.state = 'failed';
+      }
+    });
   }
 
-  get email() {
-    return this.profileForm.get('email');
+  /** Only for the preview, so the profile can be edited without them. */
+  private loadPlans(): void {
+    this.campusService.loadMyPlans().subscribe({
+      next: (plans) => {
+        this.plans = plans;
+        this.highlights = plans.flatMap(({ place, day }) => place ? [{ place, color: day.color }] : []);
+      },
+      error: (error) => {
+        console.error('Error fetching plans:', error);
+        this.plansFailed = true;
+      }
+    });
   }
 
-  get major() {
-    return this.profileForm.get('major');
+  get study(): string {
+    return studyText(this.form.getRawValue());
   }
 
-  get age() {
-    return this.profileForm.get('age');
+  get links(): { label: string; url: string }[] {
+    return contactLinks(this.form.getRawValue());
   }
 
-  get interest() {
-    return this.profileForm.get('interest');
-  }
-
-  onClickUpdateUser(_id: string): void {
-    if (this.isDisabled) return;
-
-    this.profileService.updateUserByObjectId(_id, { user: this.profileForm.value })
-      .subscribe(() => this.fetchUserData());
-    this.toggleFields();
-    this.profileForm.reset();
-    this.showDropImage = false;
+  errorOf(field: keyof typeof ERROR_MESSAGES): string {
+    const error = this.submitted && Object.keys(this.form.get(field)?.errors ?? {})[0];
+    return error ? ERROR_MESSAGES[field][error] : '';
   }
 
   onFileChange(event: any): void {
-    handleFileChange(event, (image: string) => this.profileForm.patchValue({ image }));
+    handleFileChange(event, (image: string) => {
+      this.image = image;
+      this.result = undefined;
+    });
   }
 
-  toggleFields(): void {
-    this.showDropImage = !this.showDropImage;
-    if (this.isDisabled) {
-      this.profileForm.enable();
-    } else {
-      this.profileForm.disable();
-    }
-    this.isDisabled = !this.isDisabled;
-  }
+  onSubmit(): void {
+    this.submitted = true;
+    if (this.form.invalid || this.saving) return;
 
-  private fetchUserData(): void {
-    this.profileService.getUserByObjectId(this.currentUserId).subscribe(user => {
-      this.user = user;
-      this.profileForm.patchValue({
-        username: user.username,
-        name: user.name,
-        email: user.email,
-        institute: user.institute,
-        major: user.major,
-        age: user.age,
-        interest: user.interest,
-        facebook: user.facebook,
-        instagram: user.instagram,
-        tiktok: user.tiktok,
-        image: user.image
-      });
+    const values = this.form.getRawValue();
+    this.saving = true;
+    this.profileService.updateUserByObjectId(this.userId, {
+      user: { ...values, name: values.name.trim(), age: values.age ? Number(values.age) : null, image: this.image }
+    }).subscribe({
+      next: () => {
+        this.saving = false;
+        this.result = 'saved';
+      },
+      error: (error) => {
+        console.error('Error saving profile:', error);
+        this.saving = false;
+        this.result = 'failed';
+      }
     });
   }
 }
