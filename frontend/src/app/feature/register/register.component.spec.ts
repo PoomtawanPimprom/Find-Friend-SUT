@@ -19,7 +19,12 @@ describe('RegisterComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('refuses a short password and a username of spaces', () => {
+    component.form.setValue({ username: '  ', email: 'me@example.com', password: 'short' });
+    component.onSubmit();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('ใส่ชื่อผู้ใช้ 1 ถึง 30 ตัวอักษร');
+    expect(fixture.nativeElement.textContent).toContain('ใส่รหัสผ่านอย่างน้อย 8 ตัวอักษร');
+    expect(component.saving).toBeFalse();
   });
 });

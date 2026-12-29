@@ -70,7 +70,7 @@
         <app-campus-picture [highlights]="highlights" [aspect]="2.2" />
         <div class="about">
           <div class="head">
-            <img [src]="person.user.image" alt="">
+            <img [appUserPicture]="person.user._id" alt="">
             <div>
               <h2>{{ person.user.name }} <span>{{ person.user.age ? person.user.age + ' ปี' : '' }}</span></h2>
               <p>{{ studyText(person.user) }}</p>
@@ -115,7 +115,7 @@
 <ng-template #who let-item>
   <a class="who" [routerLink]="[]" [queryParams]="{ person: item.user._id }"
     [attr.aria-current]="item === person ? 'true' : null">
-    <img [src]="item.user.image" alt="">
+    <img [appUserPicture]="item.user._id" alt="">
     <span>
       <b>{{ item.user.name }}</b>{{ item.user.age ? ' ' + item.user.age + ' ปี' : '' }}
       <span class="study">{{ studyText(item.user) }}</span>

@@ -1,42 +1,36 @@
-export function handleFileChange(event: any, imageBase64Callback: (base64: string) => void): void {
-    const file = event.target.files[0];
-    if (file) {
-        const reader = new FileReader();
-        reader.onload = (e: any) => {
-            const img = new Image();
-            img.onload = () => {
+interface ImageLimits {
+  maxWidth?: number;
+  maxHeight?: number;
+}
 
-                const canvas = document.createElement('canvas');
-                const ctx = canvas.getContext('2d')!;
-                
+/** Makes the chosen picture smaller and turns it into text. `failed` is called for a file that is not a picture. */
+export function handleFileChange(
+  event: any,
+  done: (base64: string) => void,
+  failed: () => void = () => {},
+  { maxWidth = 800, maxHeight = 600 }: ImageLimits = {}
+): void {
+  const file = event.target.files[0];
+  if (!file) return;
 
-                const maxWidth = 800;
-                const maxHeight = 600;
-                let width = img.width;
-                let height = img.height;
-
-                if (width > height) {
-                    if (width > maxWidth) {
-                        height *= maxWidth / width;
-                        width = maxWidth;
-                    }
-                } else {
-                    if (height > maxHeight) {
-                        width *= maxHeight / height;
-                        height = maxHeight;
-                    }
-                }
-
-                canvas.width = width;
-                canvas.height = height;
-
-                ctx.drawImage(img, 0, 0, width, height);
-
-                const imageBase64 = canvas.toDataURL('image/jpeg', 0.7);
-                imageBase64Callback(imageBase64);
-            };
-            img.src = e.target.result;
-        };
-        reader.readAsDataURL(file);
-    }
+  const url = URL.createObjectURL(file);
+  const image = new Image();
+  image.onload = () => {
+    URL.revokeObjectURL(url);
+    const scale = Math.min(1, maxWidth / image.width, maxHeight / image.height);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
+    const context = canvas.getContext('2d')!;
+    // JPEG has no transparency: without this it turns black
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    done(canvas.toDataURL('image/jpeg', 0.7));
+  };
+  image.onerror = () => {
+    URL.revokeObjectURL(url);
+    failed();
+  };
+  image.src = url;
 }

@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
+import { CustomValidators } from '../../customs/customValidators';
 import { AuthenticationService } from '../../service/authentication/authentication.service';
 
 @Component({
@@ -13,9 +14,9 @@ export class RegisterComponent {
   private authService = inject(AuthenticationService);
 
   readonly form = inject(FormBuilder).nonNullable.group({
-    username: ['', Validators.required],
+    username: ['', [CustomValidators.requiredText, CustomValidators.maxLength(30)]],
     email: ['', [Validators.required, Validators.email]],
-    password: ['', Validators.required]
+    password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]]
   });
   submitted = false;
   saving = false;

@@ -2,7 +2,7 @@
   @if (faces.length) {
     <div class="faces">
       @for (member of faces; track member._id) {
-        <img [src]="member.image" alt="">
+        <img [appUserPicture]="member._id" alt="">
       }
     </div>
   }

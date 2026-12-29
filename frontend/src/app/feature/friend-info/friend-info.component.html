@@ -88,7 +88,7 @@
 <ng-template #card let-person>
   <article>
     <a class="who" routerLink="/friend" [queryParams]="{ person: person.user._id }">
-      <img [src]="person.user.image" alt="">
+      <img [appUserPicture]="person.user._id" alt="">
       <span>
         <b>{{ person.user.name }}</b>{{ person.user.age ? ' ' + person.user.age + ' ปี' : '' }}
         <span class="study">{{ studyText(person.user) }}</span>

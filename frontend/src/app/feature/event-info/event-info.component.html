@@ -43,8 +43,8 @@
             {{ hasJoined ? 'ยกเลิกการเข้าร่วม' : 'ไปด้วย' }}
           </button>
         }
-        @if (saveFailed) {
-          <p class="campus-error" role="alert">บันทึกไม่สำเร็จ ลองอีกครั้ง</p>
+        @if (saveError) {
+          <p class="campus-error" role="alert">{{ saveError }}</p>
         }
         <component-input-comment />
       } @else {

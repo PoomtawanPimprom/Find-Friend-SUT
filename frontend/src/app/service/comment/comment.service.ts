@@ -27,7 +27,7 @@ export class CommentService {
   }
 
   deleteCommentByObID(commentId: string): Observable<any> {
-    return this.api.delete(`/comment/${commentId}`);
+    return this.api.remove(`/comment/${commentId}`);
   }
 
 }

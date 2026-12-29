@@ -86,6 +86,15 @@ describe('ProfileComponent', () => {
     expect(texts('.result')).toEqual(['บันทึกแล้ว']);
   });
 
+  it('says so when the email address is taken', () => {
+    spyOn(console, 'error');
+    loadPlans();
+    click('บันทึกโปรไฟล์');
+    http.expectOne(`${API_BASE_URL}/user/${ME}`).flush(null, { status: 409, statusText: 'x' });
+    fixture.detectChanges();
+    expect(texts('[role=alert]')).toEqual(['อีเมลนี้มีคนใช้แล้ว เปลี่ยนอีเมลแล้วบันทึกอีกครั้ง']);
+  });
+
   it('says what is wrong instead of saving', () => {
     loadPlans();
     fill('name', 'ชื่อที่ยาวเกินไปมาก');

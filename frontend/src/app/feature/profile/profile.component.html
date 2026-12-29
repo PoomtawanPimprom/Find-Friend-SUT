@@ -19,7 +19,9 @@
             <img [src]="image" alt="รูปโปรไฟล์ตอนนี้">
             <div class="campus-field">
               <label for="image">รูปโปรไฟล์</label>
-              <input id="image" type="file" accept="image/*" (change)="onFileChange($event)">
+              <input id="image" type="file" accept="image/*" (change)="onFileChange($event)"
+                aria-describedby="image-error">
+              <p class="campus-error" id="image-error" aria-live="polite">{{ imageFailed ? 'เปิดรูปนี้ไม่ได้ ลองเลือกรูปอื่น' : '' }}</p>
             </div>
           </div>
           <div class="grid">
@@ -85,6 +87,9 @@
           </div>
           @if (submitted && form.invalid) {
             <p class="campus-error">ยังบันทึกไม่ได้ แก้ช่องที่มีข้อความสีแดงก่อน</p>
+          }
+          @if (result === 'emailTaken') {
+            <p class="campus-error" role="alert">อีเมลนี้มีคนใช้แล้ว เปลี่ยนอีเมลแล้วบันทึกอีกครั้ง</p>
           }
           @if (result === 'failed') {
             <p class="campus-error" role="alert">บันทึกไม่สำเร็จ ข้อมูลที่กรอกยังอยู่ ลองกดอีกครั้ง</p>

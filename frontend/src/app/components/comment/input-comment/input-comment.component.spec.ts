@@ -61,6 +61,27 @@ describe('InputCommentComponent', () => {
     expect(page().querySelector<HTMLTextAreaElement>('#new-comment')!.value).toBe('');
   });
 
+  it('does not claim that there are no comments when loading them fails', () => {
+    spyOn(console, 'error');
+    fixture = TestBed.createComponent(InputCommentComponent);
+    fixture.detectChanges();
+    http.expectOne(`${API_BASE_URL}/comment/event-1`).flush(null, { status: 500, statusText: 'x' });
+    fixture.detectChanges();
+    expect(page().textContent).not.toContain('ยังไม่มีใครแสดงความคิดเห็น');
+    click('โหลดความคิดเห็นอีกครั้ง');
+    answerComments();
+    expect(page().querySelectorAll('article').length).toBe(2);
+  });
+
+  it('says so when the event was deleted before posting', () => {
+    spyOn(console, 'error');
+    type('new-comment', 'hello');
+    click('โพสต์ความคิดเห็น');
+    http.expectOne(`${API_BASE_URL}/comment`).flush(null, { status: 404, statusText: 'x' });
+    fixture.detectChanges();
+    expect(page().querySelector('[role=alert]')!.textContent).toBe('กิจกรรมนี้ถูกลบไปแล้ว');
+  });
+
   it('answers the comment whose button was used', () => {
     click('ตอบกลับ');
     expect(page().querySelectorAll('#open-text').length).toBe(1);

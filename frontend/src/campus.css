@@ -18,7 +18,7 @@
 /* styles.css sets the font and weight of every element, so inheritance has to be restored */
 .campus,
 .campus * {
-  font-family: "K2D", "Kanit", sans-serif;
+  font-family: "K2D", sans-serif;
 }
 
 .campus * {

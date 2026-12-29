@@ -109,7 +109,14 @@ describe('MainComponent', () => {
     expect(texts('.members')[0]).toBe('บอส ฉัน ไป');
 
     click('article button');
-    http.expectOne({ method: 'DELETE', url: `${API_BASE_URL}/participant?member=${ME}&eventId=fri-2` });
+    http.expectNone({ method: 'DELETE' });
+    click('article .danger');
+    // Already left in another tab, which is just as good
+    http.expectOne({ method: 'DELETE', url: `${API_BASE_URL}/participant?member=${ME}&eventId=fri-2` })
+      .flush(null, { status: 404, statusText: 'x' });
+    answerMembers('fri-2', []);
+    expect(texts('.members')[0]).toBe('ยังไม่มีใครลงชื่อไป');
+    expect(texts('.campus-error')).toEqual([]);
   });
 
   it('offers to load the members again when that fails', () => {
@@ -122,6 +129,16 @@ describe('MainComponent', () => {
     answerMembers('fri-2', []);
     expect(texts('article .campus-error')).toEqual([]);
     expect(page().querySelector<HTMLButtonElement>('article button')!.disabled).toBeFalse();
+  });
+
+  it('says why joining did not work', () => {
+    spyOn(console, 'error');
+    load();
+    answerMembers('fri-2', []);
+    click('article button');
+    http.expectOne({ method: 'POST' }).flush(null, { status: 409, statusText: 'x' });
+    fixture.detectChanges();
+    expect(texts('article .campus-error')).toEqual(['กิจกรรมนี้เริ่มไปแล้ว']);
   });
 
   it('does not offer to join what has already started', () => {

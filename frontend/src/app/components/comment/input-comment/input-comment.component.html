@@ -7,12 +7,16 @@
       <textarea id="new-comment" rows="2" [formControl]="newComment" aria-describedby="new-comment-error"></textarea>
       <p class="campus-error" id="new-comment-error" aria-live="polite">{{ errorOf(newComment) }}</p>
     </div>
-    @if (failed === 'new') {
-      <p class="campus-error" role="alert">โพสต์ไม่สำเร็จ ลองอีกครั้ง</p>
+    @if (failed?.part === 'new') {
+      <p class="campus-error" role="alert">{{ failed?.text }}</p>
     }
     <button type="submit" class="campus-button secondary" [disabled]="saving">โพสต์ความคิดเห็น</button>
   </form>
 
+  @if (state === 'failed') {
+    <p class="campus-error" role="alert">โหลดความคิดเห็นไม่สำเร็จ</p>
+    <button type="button" class="campus-link-button" (click)="fetchComments()">โหลดความคิดเห็นอีกครั้ง</button>
+  }
   @for (comment of comments; track comment._id) {
     <article>
       <ng-container [ngTemplateOutlet]="entry" [ngTemplateOutletContext]="{ $implicit: comment, isReply: false }" />
@@ -23,14 +27,16 @@
       }
     </article>
   } @empty {
-    <p>ยังไม่มีใครแสดงความคิดเห็น</p>
+    @if (state !== 'failed') {
+      <p>{{ state === 'loading' ? 'กำลังโหลดความคิดเห็น' : 'ยังไม่มีใครแสดงความคิดเห็น' }}</p>
+    }
   }
 </section>
 
 <ng-template #entry let-comment let-isReply="isReply">
   <div class="entry">
-    @if (comment.userId?.image) {
-      <img [src]="comment.userId.image" alt="">
+    @if (comment.userId) {
+      <img [appUserPicture]="comment.userId._id" alt="">
     } @else {
       <span class="no-picture"></span>
     }
@@ -63,8 +69,8 @@
             </div>
           </form>
         }
-        @if (failed === 'open') {
-          <p class="campus-error" role="alert">บันทึกไม่สำเร็จ ลองอีกครั้ง</p>
+        @if (failed?.part === 'open') {
+          <p class="campus-error" role="alert">{{ failed?.text }}</p>
         }
       } @else {
         <div class="actions">

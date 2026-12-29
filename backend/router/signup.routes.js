@@ -7,7 +7,20 @@ const nextSequentialId = require('../utils/nextSequentialId');
 const router = express.Router();
 
 const SALT_ROUNDS = 10;
+const SAVE_ATTEMPTS = 5;
+const DUPLICATE_KEY = 11000; // Error code of MongoDB
 const DEFAULT_PROFILE_IMAGE = "https://img5.pic.in.th/file/secure-sv1/360_F_64676383_LdbmhiNM6Ypzb3FM4PPuFP9rHe7ri8Ju.jpg";
+
+// Why the details cannot be used (null when they can)
+const getInvalidMessage = ({ username, email, password }) => {
+    if (typeof username !== 'string' || !username.trim() || username.length > 30) return 'ชื่อผู้ใช้ยาวได้ 1 ถึง 30 ตัวอักษร';
+    if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+$/.test(email)) return 'ใส่อีเมลแบบ name@example.com';
+    // bcrypt ignores everything after 72 bytes
+    if (typeof password !== 'string' || password.length < 8 || Buffer.byteLength(password) > 72) {
+        return 'รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร และไม่เกิน 72 ตัวอักษร';
+    }
+    return null;
+};
 
 // Tells which of the submitted credentials is already taken (null when none matches exactly)
 const getDuplicateMessage = (existingUser, username, email) => {
@@ -32,6 +45,10 @@ const getNextUserId = async () => {
 
 router.post('/', routeHandler(async (req, res) => {
     const { username, email, password } = req.body;
+    const invalidMessage = getInvalidMessage(req.body);
+    if (invalidMessage) {
+        return res.status(400).json({ state: false, message: invalidMessage });
+    }
 
     const existingUser = await User.findOne({ $or: [{ username }, { email }] });
     const duplicateMessage = existingUser && getDuplicateMessage(existingUser, username, email);
@@ -39,21 +56,24 @@ router.post('/', routeHandler(async (req, res) => {
         return res.status(400).json({ state: false, message: duplicateMessage });
     }
 
-    const user = new User({
+    const details = {
         password: await hashPassword(password),
-        userId: await getNextUserId(),
         name: username,
         username,
         email,
         image: DEFAULT_PROFILE_IMAGE,
-    });
-
-    try {
-        await user.save();
-    } catch (err) {
-        return res.status(400).json({ state: false, message: err.message });
+    };
+    for (let attempt = 1; ; attempt++) {
+        try {
+            await new User({ ...details, userId: await getNextUserId() }).save();
+            return res.status(200).json({ state: true, message: "sign up successful" });
+        } catch (err) {
+            // Someone else signed up at the same moment and got the same userId
+            if (err.code === DUPLICATE_KEY && err.keyPattern?.userId && attempt < SAVE_ATTEMPTS) continue;
+            const message = err.code === DUPLICATE_KEY ? 'ชื่อผู้ใช้หรืออีเมลถูกใช้งานแล้ว' : err.message;
+            return res.status(400).json({ state: false, message });
+        }
     }
-    return res.status(200).json({ state: true, message: "sign up successful" });
 }, (err, res) => res.status(500).json({ state: false, message: err.message })));
 
 module.exports = router;

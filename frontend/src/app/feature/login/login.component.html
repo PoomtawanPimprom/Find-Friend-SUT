@@ -3,6 +3,9 @@
     <h1>เย็นนี้ใครอยู่ตรงไหน</h1>
     <p>เข้าสู่ระบบเพื่อดูกิจกรรมและเพื่อนใหม่ใน มทส.</p>
   </div>
+  @if (expired) {
+    <p class="campus-notice" role="status">หมดเวลาเข้าใช้งาน เข้าสู่ระบบอีกครั้งเพื่อไปต่อ</p>
+  }
   <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
     <div class="campus-field">
       <label for="username">ชื่อผู้ใช้</label>

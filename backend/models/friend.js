@@ -23,6 +23,9 @@ const friendSchema = new mongoose.Schema({
     }
 }, { versionKey: false, collection: 'friend' });
 
+friendSchema.index({ userId1: 1, status: 1 });
+friendSchema.index({ userId2: 1, status: 1 });
+
 // Filter matching the friendship of two users, whichever of them sent the request
 friendSchema.statics.betweenUsers = (userA, userB) => ({
     $or: [

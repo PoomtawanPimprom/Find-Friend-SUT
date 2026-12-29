@@ -9,7 +9,13 @@ export interface Participant {
 export interface EventMember {
     _id: string;
     name: string;
-    image: string;
 }
 
 export const JOINED_STATUS = 'เข้าร่วม';
+
+/** Why joining or leaving did not work. */
+export function joinErrorText({ status }: { status?: number }): string {
+    return status === 404 ? 'กิจกรรมนี้ถูกลบไปแล้ว'
+        : status === 409 ? 'กิจกรรมนี้เริ่มไปแล้ว'
+        : 'บันทึกไม่สำเร็จ ลองอีกครั้ง';
+}

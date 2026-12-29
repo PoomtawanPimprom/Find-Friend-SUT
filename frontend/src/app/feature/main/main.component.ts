@@ -3,7 +3,7 @@ import { ActivatedRoute } from '@angular/router';
 import { MapPin } from '../../components/campus-map/campus-map.component';
 import { MapHighlight } from '../../components/campus-picture/campus-picture.component';
 import { Event } from '../../interfaces/event.model';
-import { EventMember, JOINED_STATUS } from '../../interfaces/participant.model';
+import { EventMember, joinErrorText, JOINED_STATUS } from '../../interfaces/participant.model';
 import { EventService } from '../../service/event/event.service';
 import { ParticipantService } from '../../service/participant/participant.service';
 import { SessionService } from '../../service/session/session.service';
@@ -53,7 +53,9 @@ export class MainComponent implements OnInit {
   membersFailed: Record<string, boolean> = {};
   /** Set until the members show the change, so that nobody joins twice. */
   savingEventId = '';
-  joinError = '';
+  joinError?: { eventId: string; text: string };
+  /** Event that the user may want to leave. */
+  askingId = '';
 
   ngOnInit(): void {
     this.refresh();
@@ -117,18 +119,21 @@ export class MainComponent implements OnInit {
     if (!this.userId || this.savingEventId) return;
 
     this.savingEventId = eventId;
-    this.joinError = '';
+    this.joinError = undefined;
     const request = this.hasJoined(item)
       ? this.participantService.leaveEvent(this.userId, eventId)
       // The backend assigns the real participantId
       : this.participantService.joinEvent({ participantId: 0, member: this.userId, eventId, status: JOINED_STATUS });
 
     request.subscribe({
-      next: () => this.loadMembers(eventId),
+      next: () => {
+        this.askingId = '';
+        this.loadMembers(eventId);
+      },
       error: (error) => {
         console.error('Error updating participation:', error);
         this.savingEventId = '';
-        this.joinError = eventId;
+        this.joinError = { eventId, text: joinErrorText(error) };
       }
     });
   }
