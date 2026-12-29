@@ -414,6 +414,18 @@ test('only wrong passwords count as guessing', async () => {
     assert.equal(await signIn('secret'), 429);
 });
 
+test('a comment is not kept when its event is deleted at the same moment', async () => {
+    let checks = 0;
+    // There when the request starts, gone once the comment is saved
+    mock.method(Event, 'exists', async () => ++checks === 1 ? { _id: ITEM } : null);
+    const save = mock.method(Comment.prototype, 'save', async function () { return this; });
+    stub(Comment, 'deleteMany', {});
+    const remove = stub(Comment, 'findByIdAndDelete', {});
+    assert.equal((await call('POST', '/comment', { body: { comment: 'x', event_objectId: ITEM } })).status, 404);
+    assert.equal(save.mock.callCount(), 1);
+    assert.deepEqual(remove.mock.calls.map(({ arguments: [id] }) => id), [save.mock.calls[0].this._id]);
+});
+
 test('a reply is not kept when its comment is deleted at the same moment', async () => {
     stub(Comment, 'exists', { _id: ITEM });
     mock.method(Comment.prototype, 'save', async function () { return this; });

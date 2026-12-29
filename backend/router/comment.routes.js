@@ -37,6 +37,11 @@ router.post('/', authorization, routeHandler(async (req, res) => {
         userId: req.user._id
     });
     await newComment.save();
+    // Deleting the event may have looked for its comments just before this one was saved
+    if (!await Event.exists({ _id: event_objectId })) {
+        await Comment.deleteWithReplies([newComment]);
+        return res.status(404).json({ message: 'Event not found' });
+    }
     return res.status(201).json(newComment);
 }, (err, res) => {
     console.error("Error creating comment:", err);
