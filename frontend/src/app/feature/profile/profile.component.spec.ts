@@ -41,7 +41,10 @@ describe('ProfileComponent', () => {
     fixture.detectChanges();
   };
 
+  let loadingPage: Element | null;
+
   beforeEach(() => {
+    loadingPage = page().querySelector('main.campus-page');
     http.expectOne(`${API_BASE_URL}/user/userData/${ME}`)
       .flush(user(ME, { name: 'ต้น', email: 'ton@example.com', major: '-', image: 'data:,old' }));
     fixture.detectChanges();
@@ -59,6 +62,13 @@ describe('ProfileComponent', () => {
   it('shows where the user goes in the preview', () => {
     loadPlans();
     expect(texts('.tag')).toEqual(['ศุกร์ 09:00 อ่างห้วยยาง']);
+  });
+
+  it('stays the same page when it has loaded, so that it fades in only once', () => {
+    loadPlans();
+    expect(loadingPage).not.toBeNull();
+    expect(page().querySelector('main')).toBe(loadingPage as HTMLElement);
+    expect(loadingPage!.className).toBe('');
   });
 
   it('can be edited when the plans cannot be loaded', () => {

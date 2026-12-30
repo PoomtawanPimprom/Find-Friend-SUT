@@ -1,18 +1,17 @@
 <div class="campus">
   <app-campus-navbar />
 
-  @switch (state) {
-    @case ('loading') {
-      <main class="campus-page"><p>กำลังโหลดโปรไฟล์</p></main>
-    }
-    @case ('failed') {
-      <main class="campus-page">
+  <!-- One for every state, so that the page only fades in once -->
+  <main [class.campus-page]="state !== 'ready'">
+    @switch (state) {
+      @case ('loading') {
+        <p>กำลังโหลดโปรไฟล์</p>
+      }
+      @case ('failed') {
         <p class="campus-error" role="alert">โหลดโปรไฟล์ไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง</p>
         <div><button type="button" class="campus-button secondary" (click)="load()">โหลดอีกครั้ง</button></div>
-      </main>
-    }
-    @default {
-      <main>
+      }
+      @default {
         <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
           <h1>โปรไฟล์ของฉัน</h1>
           <div class="picture">
@@ -124,7 +123,7 @@
             <p class="campus-hint">โหลดกิจกรรมของคุณไม่สำเร็จ ตัวอย่างนี้จึงยังไม่มีวันนัด</p>
           }
         </section>
-      </main>
+      }
     }
-  }
+  </main>
 </div>
