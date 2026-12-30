@@ -3,7 +3,7 @@
 
   @if (state === 'ready') {
     <section class="campus-week" aria-label="เลือกวันนัด">
-      <div class="campus-week-days">
+      <div class="campus-week-days" [class]="weekMove">
         @for (day of days; track day.key) {
           <button type="button" class="day" [appKeepInView]="day.key === selectedDay?.key"
             [class.selected]="day.key === selectedDay?.key"
@@ -34,7 +34,7 @@
           <a class="campus-button secondary" routerLink="/event/myevent">ไปที่กิจกรรมของฉัน</a>
         }
         @case ('saved') {
-          <div class="saved" role="status">
+          <div class="saved campus-enter" role="status">
             <h1>{{ texts.saved }}</h1>
             <div class="summary" [style.background]="selectedDay?.color">
               <p><b>{{ selectedDay?.name }} {{ selectedDay?.dateLabel }} {{ eventForm.value.time }} น.</b></p>
@@ -139,7 +139,7 @@
     </section>
 
     <section class="campus-map-side" [attr.inert]="state === 'ready' ? null : ''" aria-label="เลือกสถานที่บนแผนที่">
-      <app-campus-map [pins]="pins" [highlights]="highlights" (pinSelect)="selectPlace($event.id)" />
+      <app-campus-map [class.saved]="state === 'saved'" [pins]="pins" [highlights]="highlights" (pinSelect)="selectPlace($event.id)" />
     </section>
   </main>
 </div>

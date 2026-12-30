@@ -11,10 +11,6 @@
   text-align: left;
 }
 
-.day.selected {
-  box-shadow: inset 0 -6px 0 var(--ink);
-}
-
 .day:disabled {
   opacity: .45;
 }

@@ -78,6 +78,31 @@
   font-size: 14px;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  /* A pin is dropped on the map when it gets there, one shortly after the other */
+  .pin {
+    animation: campus-drop var(--motion-map) var(--ease-out) backwards;
+    animation-delay: calc(min(var(--order), 6) * 30ms);
+    /* The point of the pin, which has to stay where it is */
+    transform-origin: 0 0;
+    transition: scale var(--motion-quick) var(--ease-out);
+  }
+
+  .pin.selected {
+    scale: 1.05;
+  }
+
+  /* Dropped once more, now for everyone to see. Its parts, so that the pin does not start again afterwards. */
+  :host(.saved) .pin.selected .label,
+  :host(.saved) .pin.selected::after {
+    animation: campus-land var(--motion-map) var(--ease-out);
+  }
+
+  :host(.still) .pin {
+    animation: none;
+  }
+}
+
 @media (max-width: 720px) {
   .label {
     max-width: 124px;

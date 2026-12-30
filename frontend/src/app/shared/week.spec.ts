@@ -1,4 +1,4 @@
-import { buildWeek, parseDateKey, startOfWeek, toDateKey, weekLabel } from './week';
+import { buildWeek, parseDateKey, startOfWeek, toDateKey, weekLabel, weekMove } from './week';
 
 describe('week', () => {
   it('starts on Monday, also for a Sunday and across a year', () => {
@@ -15,6 +15,14 @@ describe('week', () => {
 
   it('labels the week in the Buddhist year', () => {
     expect(weekLabel(new Date(2026, 11, 28))).toBe('28 ธ.ค. – 3 ม.ค. 2570');
+  });
+
+  it('knows which way the calendar goes, also across a year', () => {
+    const shown = buildWeek(new Date(2026, 11, 28));
+    expect(weekMove(shown, new Date(2027, 0, 4))).toBe('later');
+    expect(weekMove(shown, new Date(2026, 11, 21))).toBe('earlier');
+    expect(weekMove(shown, new Date(2026, 11, 28))).toBe('');
+    expect(weekMove([], new Date(2026, 11, 28))).toBe('');
   });
 
   it('refuses keys that are not real dates', () => {

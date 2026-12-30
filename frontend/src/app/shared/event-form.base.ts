@@ -10,7 +10,9 @@ import { Event } from '../interfaces/event.model';
 import { EventService } from '../service/event/event.service';
 import { SessionService } from '../service/session/session.service';
 import { CAMPUS_PLACES, findCampusPlace } from './campus-places';
-import { addDays, buildWeek, parseDateKey, startOfWeek, toDateKey, toTimeLabel, WeekDay, weekLabel } from './week';
+import {
+  addDays, buildWeek, parseDateKey, startOfWeek, toDateKey, toTimeLabel, WeekDay, weekLabel, WeekMove, weekMove
+} from './week';
 
 /** Value of the `place` control for a place that is not on the map. */
 export const OTHER_PLACE = 'other';
@@ -89,6 +91,8 @@ export abstract class EventFormBase implements OnInit {
   imageFailed = false;
 
   weekLabel = '';
+  /** Side that the shown week came from, until something else changes. */
+  weekMove: WeekMove = '';
   days: (WeekDay & { events: { id: string; label: string }[]; hiddenCount: number })[] = [];
   selectedDay?: WeekDay;
   pins: MapPin[] = [];
@@ -247,6 +251,7 @@ export abstract class EventFormBase implements OnInit {
   private refresh(): void {
     const { date, time, place } = this.eventForm.getRawValue();
     this.weekLabel = weekLabel(this.monday);
+    this.weekMove = weekMove(this.days, this.monday);
     this.days = buildWeek(this.monday).map(day => {
       const events = this.events
         .map(({ _id, name, date_time }) => ({ id: _id, name, date: new Date(date_time) }))

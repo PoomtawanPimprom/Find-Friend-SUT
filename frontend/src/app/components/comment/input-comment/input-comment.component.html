@@ -18,10 +18,10 @@
     <button type="button" class="campus-link-button" (click)="fetchComments()">โหลดความคิดเห็นอีกครั้ง</button>
   }
   @for (comment of comments; track comment._id) {
-    <article>
+    <article class="campus-enter">
       <ng-container [ngTemplateOutlet]="entry" [ngTemplateOutletContext]="{ $implicit: comment, isReply: false }" />
       @for (reply of comment.replies; track reply._id) {
-        <div class="reply">
+        <div class="reply campus-enter">
           <ng-container [ngTemplateOutlet]="entry" [ngTemplateOutletContext]="{ $implicit: reply, isReply: true }" />
         </div>
       }
