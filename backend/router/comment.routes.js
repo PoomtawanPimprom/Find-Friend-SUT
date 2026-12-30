@@ -15,7 +15,8 @@ const byNewest = (a, b) => new Date(b.createdAt) - new Date(a.createdAt);
 
 // GET getAllCommentsByEventID
 router.get('/:objectId_event', authorization, routeHandler(async (req, res) => {
-    const comments = await Comment.find({ eventObjId: req.params.objectId_event })
+    // The id comes from the address of the page, and comments keep it as the database writes it
+    const comments = await Comment.find({ eventObjId: req.params.objectId_event.toLowerCase() })
         .populate(AUTHOR)
         .populate({ path: 'replies', populate: AUTHOR })
         .sort({ createdAt: -1 })
@@ -24,21 +25,33 @@ router.get('/:objectId_event', authorization, routeHandler(async (req, res) => {
     return res.status(200).json(comments);
 }, errorMessage(500)));
 
+/** Only true when it is certain: a comment that is saved must not be reported as failed, or it is sent twice. */
+const isGone = async (event) => {
+    try {
+        return !await Event.exists({ _id: event._id });
+    } catch (err) {
+        console.error("Error looking for the event of a new comment:", err);
+        return false;
+    }
+};
+
 // POST createComment
 router.post('/', authorization, routeHandler(async (req, res) => {
     const { comment, event_objectId } = req.body;
-    if (!await Event.exists({ _id: event_objectId })) {
+    const event = await Event.exists({ _id: event_objectId });
+    if (!event) {
         return res.status(404).json({ message: 'Event not found' });
     }
     const newComment = new Comment({
         comment,
-        eventObjId: event_objectId,
+        // Not as it was sent: deleting the event looks for its id as the database writes it
+        eventObjId: String(event._id),
         createdAt: Date.now(),
         userId: req.user._id
     });
     await newComment.save();
     // Deleting the event may have looked for its comments just before this one was saved
-    if (!await Event.exists({ _id: event_objectId })) {
+    if (await isGone(event)) {
         await Comment.deleteWithReplies([newComment]);
         return res.status(404).json({ message: 'Event not found' });
     }

@@ -426,6 +426,33 @@ test('a comment is not kept when its event is deleted at the same moment', async
     assert.deepEqual(remove.mock.calls.map(({ arguments: [id] }) => id), [save.mock.calls[0].this._id]);
 });
 
+test('a comment that is saved is not reported as failed when the event cannot be checked again', async () => {
+    let checks = 0;
+    mock.method(Event, 'exists', async () => {
+        if (++checks > 1) throw new Error('no database');
+        return { _id: ITEM };
+    });
+    mock.method(console, 'error', () => {});
+    mock.method(Comment.prototype, 'save', async function () { return this; });
+    const remove = stub(Comment, 'findByIdAndDelete', {});
+    const { status, body } = await call('POST', '/comment', { body: { comment: 'x', event_objectId: ITEM } });
+    assert.equal(status, 201);
+    assert.equal(body.comment, 'x');
+    assert.equal(checks, 2);
+    assert.equal(remove.mock.callCount(), 0);
+});
+
+test('a comment belongs to its event however the id was written', async () => {
+    const _id = new mongoose.Types.ObjectId('66f258d181419b72101b11ab');
+    stub(Event, 'exists', { _id });
+    mock.method(Comment.prototype, 'save', async function () { return this; });
+    const body = { comment: 'x', event_objectId: String(_id).toUpperCase() };
+    assert.equal((await call('POST', '/comment', { body })).body.eventObjId, String(_id));
+    const find = stub(Comment, 'find', []);
+    assert.equal((await call('GET', `/comment/${body.event_objectId}`)).status, 200);
+    assert.deepEqual(find.mock.calls[0].arguments[0], { eventObjId: String(_id) });
+});
+
 test('a reply is not kept when its comment is deleted at the same moment', async () => {
     stub(Comment, 'exists', { _id: ITEM });
     mock.method(Comment.prototype, 'save', async function () { return this; });
