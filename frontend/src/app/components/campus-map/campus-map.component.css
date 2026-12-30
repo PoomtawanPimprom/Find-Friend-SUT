@@ -92,8 +92,9 @@
     scale: 1.05;
   }
 
-  /* Dropped once more, now for everyone to see */
-  :host(.saved) .pin.selected {
+  /* Dropped once more, now for everyone to see. Its parts, so that the pin does not start again afterwards. */
+  :host(.saved) .pin.selected .label,
+  :host(.saved) .pin.selected::after {
     animation: campus-land var(--motion-map) var(--ease-out);
   }
 

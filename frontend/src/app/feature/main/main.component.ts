@@ -43,7 +43,7 @@ export class MainComponent implements OnInit {
 
   state: 'loading' | 'ready' | 'failed' = 'loading';
   weekLabel = '';
-  /** Side that the shown week came from. */
+  /** Side that the shown week came from, until something else changes. */
   weekMove: WeekMove = '';
   days: (WeekDay & { selected: boolean; events: PlannedEvent[]; hiddenCount: number })[] = [];
   shown: PlannedEvent[] = [];
@@ -175,7 +175,7 @@ export class MainComponent implements OnInit {
         : selection.type === 'place' ? item.place?.id === selection.id
           : item.event._id === selection.id);
 
-    this.weekMove = weekMove(this.days, this.monday) || this.weekMove;
+    this.weekMove = weekMove(this.days, this.monday);
     this.days = buildWeek(this.monday).map(day => {
       const events = this.planned.filter(item => item.day.key === day.key);
       const selected = selection.type === 'day' && selection.key === day.key;

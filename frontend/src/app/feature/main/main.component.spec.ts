@@ -76,6 +76,8 @@ describe('MainComponent', () => {
     expect(strip.className).toBe('campus-week-days later');
     click('.campus-week-nav button', 0);
     expect(strip.className).toBe('campus-week-days earlier');
+    click('.day-name', 6);
+    expect(strip.className).toBe('campus-week-days');
   });
 
   it('keeps the pins and colours that stay on the map, so that only new ones move', () => {

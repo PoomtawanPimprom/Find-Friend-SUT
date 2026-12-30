@@ -333,10 +333,9 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* From one page to the next (see app-routing.module.ts) */
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation-duration: var(--motion-quick);
+  /* A page that opens. Not a view transition of the browser, which ignores clicks until it is done. */
+  .campus:not(.welcome) > main {
+    animation: campus-page var(--motion-quick) var(--ease-out);
   }
 
   .campus-enter,
@@ -363,21 +362,13 @@
 
   .campus button,
   .campus .campus-button {
-    transition: scale var(--motion-press) var(--ease-out);
+    transition: opacity var(--motion-press) var(--ease-out);
   }
 
-  /* Not a whole day of the strip */
-  .campus button:not(.day):active,
-  .campus .campus-button:active {
-    scale: .97;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
+  /* Not smaller: a press at the edge would end beside the button, and not count */
+  .campus button:enabled:active,
+  .campus a.campus-button:active {
+    opacity: .8;
   }
 }
 
@@ -387,6 +378,12 @@
   from {
     opacity: 0;
     translate: 0 8px;
+  }
+}
+
+@keyframes campus-page {
+  from {
+    opacity: 0;
   }
 }
 

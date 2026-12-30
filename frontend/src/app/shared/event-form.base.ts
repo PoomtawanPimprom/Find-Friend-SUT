@@ -91,7 +91,7 @@ export abstract class EventFormBase implements OnInit {
   imageFailed = false;
 
   weekLabel = '';
-  /** Side that the shown week came from. */
+  /** Side that the shown week came from, until something else changes. */
   weekMove: WeekMove = '';
   days: (WeekDay & { events: { id: string; label: string }[]; hiddenCount: number })[] = [];
   selectedDay?: WeekDay;
@@ -251,7 +251,7 @@ export abstract class EventFormBase implements OnInit {
   private refresh(): void {
     const { date, time, place } = this.eventForm.getRawValue();
     this.weekLabel = weekLabel(this.monday);
-    this.weekMove = weekMove(this.days, this.monday) || this.weekMove;
+    this.weekMove = weekMove(this.days, this.monday);
     this.days = buildWeek(this.monday).map(day => {
       const events = this.events
         .map(({ _id, name, date_time }) => ({ id: _id, name, date: new Date(date_time) }))

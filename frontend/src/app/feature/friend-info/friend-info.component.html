@@ -46,9 +46,10 @@
       }
       @default {
         @for (meeting of meetings; track meeting.id) {
-          <section class="meeting campus-enter">
+          <section class="meeting">
             @if (meeting.highlights.length) {
-              <app-campus-picture [highlights]="meeting.highlights" [aspect]="1.8" />
+              <!-- Still, because searching changes the order, and what is moved starts its motion again -->
+              <app-campus-picture class="still" [highlights]="meeting.highlights" [aspect]="1.8" />
             }
             <div class="meeting-text">
               <div class="meeting-title">
